@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block page_header %}Validar registro{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:600px">
+  <h5 class="mb-1">Revisar registro — {{ record.form_type.name }}</h5>
+  <div class="text-muted small mb-3">{{ record.record_date }} {{ record.record_time|default:"" }} · Llenado por: {{ record.filled_by.get_full_name|default:record.filled_by.username }}</div>
+  <table class="table table-sm mb-3">
+    <thead><tr><th>Campo</th><th>Valor</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for ans in answers %}
+    <tr class="{% if ans.is_out_of_range %}table-danger{% endif %}">
+      <td>{{ ans.field.label }}</td>
+      <td class="fw-semibold">{{ ans.value_text|default:ans.value_number|default:"—" }}</td>
+      <td>{% if ans.is_out_of_range %}<span class="badge bg-danger">Fuera de rango</span>{% else %}OK{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">Sin respuestas registradas.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if record.notes %}<div class="alert alert-light small">{{ record.notes }}</div>{% endif %}
+  <form method="post" class="d-flex gap-3 align-items-start flex-wrap">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+    <button name="action" value="approve" class="btn btn-success">✓ Aprobar</button>
+    <div class="d-flex gap-2 flex-grow-1">
+      <input type="text" name="reject_reason" class="form-control" placeholder="Motivo de rechazo…">
+      <button name="action" value="reject" class="btn btn-danger">✕ Rechazar</button>
+    </div>
+    <a href="{% url 'quality:pending_validation' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

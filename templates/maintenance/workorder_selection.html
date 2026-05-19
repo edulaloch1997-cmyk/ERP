@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block page_header %}Órdenes de Trabajo — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2">
+  <div class="col-md-8 col-lg-7">
+    <div class="card-soft p-4">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span style="font-size:1.3rem">🔧</span>
+        <h5 class="mb-0">IW33 — Selección de órdenes de trabajo</h5>
+      </div>
+      <div class="hint small mb-4">Especifica criterios de selección y haz clic en Ejecutar.</div>
+      <form method="get">
+        <input type="hidden" name="run" value="1">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Equipo / Activo</label>
+            <select name="asset" class="form-select">
+              <option value="">Todos los equipos</option>
+              {% for a in assets %}<option value="{{ a.pk }}">{{ a.code }} — {{ a.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Tipo de OT</label>
+            <select name="type" class="form-select">
+              <option value="">Todos</option>
+              {% for v,l in type_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Estado</label>
+            <select name="status" class="form-select">
+              <option value="">Todos</option>
+              {% for v,l in status_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Año</label>
+            <select name="year" class="form-select">
+              <option value="">Todos</option>
+              {% for y in years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Mes</label>
+            <select name="month" class="form-select">
+              <option value="">Todos</option>
+              {% for m,n in months %}<option value="{{ m }}">{{ n }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Texto / Código OT</label>
+            <input type="text" name="q" class="form-control" placeholder="Ej: OT-000001 o nombre equipo…">
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-primary px-5">▶ Ejecutar</button>
+          <a href="{% url 'maintenance:workorder-list' %}" class="btn btn-outline-secondary">Limpiar</a>
+          <a href="{% url 'maintenance:workorder-create' %}" class="btn btn-outline-primary ms-auto">+ Nueva OT</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

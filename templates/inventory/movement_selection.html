@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block page_header %}MB03 — Selección de movimientos{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-8 col-lg-7">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">📋</span><h5 class="mb-0">MB03 — Selección de documentos material</h5></div>
+  <div class="hint small mb-4">Especifica al menos un criterio antes de ejecutar.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Bodega</label>
+        <select name="warehouse" class="form-select"><option value="">Todas</option>{% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Clase de movimiento</label>
+        <select name="mv_code" class="form-select"><option value="">Todas</option>{% for mt in movement_types %}<option value="{{ mt.code }}">{{ mt.code }} — {{ mt.name|truncatechars:30 }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label">Fecha desde</label><input type="date" name="date_from" class="form-control"></div>
+      <div class="col-md-3"><label class="form-label">Fecha hasta</label><input type="date" name="date_to" class="form-control" value="{{ today }}"></div>
+      <div class="col-md-6"><label class="form-label">Material / Lote / Referencia</label><input type="text" name="q" class="form-control" placeholder="Código, nombre, N° lote…"></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Ejecutar</button>
+      <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

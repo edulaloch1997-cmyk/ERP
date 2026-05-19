@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block page_header %}Simulación de producción semanal{% endblock %}
+{% block extra_head %}
+<style>
+.ok-row{background:#f0fdf4}.fail-row{background:#fef2f2}
+.gauge{height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden;margin-top:3px;min-width:60px}
+.gauge-fill{height:100%;border-radius:3px}
+.summary-card{border-radius:.5rem;padding:.75rem 1rem;margin-bottom:.5rem;display:flex;align-items:center;gap:.75rem}
+.ok-card{background:#f0fdf4;border:1px solid #86efac}
+.fail-card{background:#fef2f2;border:1px solid #fca5a5}
+</style>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+
+  {# ── LEFT: Plan input ── #}
+  <div class="col-lg-4">
+    <div class="card-soft p-4">
+      <h5 class="mb-1">📋 Plan de producción</h5>
+      <div class="hint small mb-3">Busca los platos, ingresa cantidades y simula si el stock alcanza.</div>
+      <form method="post" id="sim-form">{% csrf_token %}
+
+        {# Warehouse filter (optional) #}
+        <div class="mb-3">
+          <label class="form-label small">Centro logístico (opcional)</label>
+          <select name="sim_warehouse" class="form-select form-select-sm">
+            <option value="">Todos los centros</option>
+            {% for wh in warehouses %}
+            <option value="{{ wh.pk }}" {% if sim_warehouse == wh.pk|stringformat:"s" %}selected{% endif %}>
+              {{ wh.code }} — {{ wh.name }}
+            </option>
+            {% endfor %}
+          </select>
+          <div class="hint small mt-1">Si seleccionas un centro, el stock se verifica solo en esa bodega.</div>
+        </div>
+
+        <div id="plan-rows">
+          {# Static row 1 always shown #}
+          <div class="plan-row mb-3 p-2 border rounded">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="hint small fw-semibold">Plato 1</span>
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" onclick="removeRow(this)">✕</button>
+            </div>
+            <div class="material-picker" id="picker_s1">
+              <label class="form-label small">Producto *</label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="s1_search" class="form-control mat-search-input"
+                       placeholder="Código o nombre…" autocomplete="off"
+                       data-field-id="s1" data-types="PT,FERT,HALB,SF">
+                <span class="input-group-text bg-white" onclick="clearPicker('s1')" style="cursor:pointer">✕</span>
+              </div>
+              <input type="hidden" name="prod_1" id="s1_id"
+                     value="{{ plan_lines.0.product_id|default:'' }}">
+              <div id="s1_dropdown" class="mat-dropdown shadow-sm"
+                   style="display:none;position:absolute;z-index:1050;background:#fff;
+                          border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+                          overflow-y:auto;min-width:300px;font-size:.82rem"></div>
+            </div>
+            <div class="mt-2">
+              <label class="form-label small">Cantidad *</label>
+              <input type="number" name="qty_1" class="form-control form-control-sm"
+                     step="0.001" min="0.001" placeholder="Cantidad"
+                     value="{{ plan_lines.0.qty|default:'' }}">
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-outline-secondary btn-sm w-100 mb-3"
+                onclick="addRow()">+ Agregar plato</button>
+        <button class="btn btn-primary w-100">▶ Simular</button>
+      </form>
+    </div>
+
+    {% if products_with_bom %}
+    <div class="card-soft p-3 mt-3">
+      <div class="hint small fw-semibold mb-1">BOMs disponibles ({{ products_with_bom|length }})</div>
+      {% for bom in products_with_bom %}
+      <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.79rem">
+        <div>
+          <span class="badge {% if bom.product.product_type == 'FERT' %}bg-primary{% elif bom.product.product_type == 'HALB' %}bg-warning text-dark{% else %}bg-success{% endif %}" style="font-size:.65rem">{{ bom.product.product_type }}</span>
+          <code class="ms-1">{{ bom.product.internal_code }}</code>
+          <span class="text-muted">{{ bom.product.name|truncatechars:22 }}</span>
+        </div>
+        <a href="{% url 'production:bom_explosion' bom.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-1" style="font-size:.7rem">CS11</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card-soft p-3 mt-3 text-center text-muted small">
+      Sin BOMs activas.<br><a href="{% url 'production:bom_create' %}">Crear primera BOM →</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── RIGHT: Results ── #}
+  <div class="col-lg-8">
+    {% if results is not None %}
+    <div class="card-soft p-3 mb-3" style="border:2px solid {% if grand_ok %}#86efac{% else %}#fca5a5{% endif %}">
+      <div class="d-flex align-items-center gap-2">
+        <span style="font-size:1.5rem">{% if grand_ok %}✅{% else %}❌{% endif %}</span>
+        <div>
+          <div class="fw-semibold">{% if grand_ok %}Stock suficiente para el plan{% else %}Faltan ingredientes{% endif %}</div>
+          <div class="hint small">{{ results|length }} ingrediente{% if results|length != 1 %}s{% endif %} verificados{% if sim_warehouse %} — bodega {{ sim_warehouse_name }}{% endif %}</div>
+        </div>
+      </div>
+    </div>
+
+    {# Semaphore cards #}
+    <div class="row g-2 mb-3">
+      {% for r in results %}
+      <div class="col-md-6">
+        <div class="summary-card {% if r.ok %}ok-card{% else %}fail-card{% endif %}">
+          <span style="font-size:1.2rem">{% if r.ok %}✅{% else %}❌{% endif %}</span>
+          <div style="flex:1;min-width:0">
+            <div class="fw-semibold" style="font-size:.81rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.component.name }}</div>
+            <div class="hint" style="font-size:.73rem">Necesario: {{ r.qty_needed|floatformat:3 }} · Disp: {{ r.qty_available|floatformat:3 }} {{ r.unit.code }}</div>
+            <div class="gauge"><div class="gauge-fill {% if r.ok %}bg-success{% elif r.qty_available == 0 %}bg-danger{% else %}bg-warning{% endif %}" style="width:{% if r.qty_needed > 0 %}{% widthratio r.qty_available r.qty_needed 100 %}{% else %}0{% endif %}%"></div></div>
+          </div>
+          {% if not r.ok %}<div class="text-danger fw-bold" style="font-size:.8rem;white-space:nowrap">−{{ r.qty_missing|floatformat:3 }}<br><span style="font-size:.68rem">{{ r.unit.code }}</span></div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {# Detail table #}
+    <div class="card-soft">
+      <div class="p-3 border-bottom d-flex justify-content-between">
+        <strong>Detalle por ingrediente</strong>
+        <span class="hint small">{{ results|length }} item{% if results|length != 1 %}s{% endif %}</span>
+      </div>
+      <table class="table table-sm mb-0" style="font-size:.82rem">
+        <thead class="table-light">
+          <tr><th></th><th>Código</th><th>Ingrediente</th><th>Vía preparación</th>
+              <th class="text-end">Necesario</th><th class="text-end">Disponible</th>
+              <th class="text-end">Faltante</th><th>UoM</th><th style="min-width:65px">%</th></tr>
+        </thead>
+        <tbody>
+        {% for r in results %}
+        <tr class="{% if r.ok %}ok-row{% else %}fail-row{% endif %}">
+          <td>{% if r.ok %}✅{% else %}❌{% endif %}</td>
+          <td><a href="{% url 'catalog:product_detail' r.component.pk %}"><code>{{ r.component.internal_code }}</code></a></td>
+          <td>{{ r.component.name|truncatechars:28 }}</td>
+          <td class="text-muted small">{{ r.via_halbs|default:"—"|truncatechars:22 }}</td>
+          <td class="text-end fw-semibold">{{ r.qty_needed|floatformat:3 }}</td>
+          <td class="text-end {% if not r.ok %}text-danger{% else %}text-success{% endif %}">{{ r.qty_available|floatformat:3 }}</td>
+          <td class="text-end {% if r.qty_missing > 0 %}text-danger fw-bold{% endif %}">{% if r.qty_missing > 0 %}−{{ r.qty_missing|floatformat:3 }}{% else %}—{% endif %}</td>
+          <td>{{ r.unit.code }}</td>
+          <td>
+            <div class="gauge"><div class="gauge-fill {% if r.ok %}bg-success{% elif r.qty_available == 0 %}bg-danger{% else %}bg-warning{% endif %}" style="width:{% if r.qty_needed > 0 %}{% widthratio r.qty_available r.qty_needed 100 %}{% else %}0{% endif %}%"></div></div>
+            <div style="font-size:.7rem;text-align:right;color:#6b7280">{% if r.qty_needed > 0 %}{% widthratio r.qty_available r.qty_needed 100 %}%{% endif %}</div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="card-soft p-5 text-center text-muted">
+      <div style="font-size:3rem">📊</div>
+      <div class="fw-semibold mt-2 mb-1">Ingresa tu plan y simula</div>
+      <div class="hint small">Busca productos con BOM activa, ingresa cantidades y haz clic en <strong>Simular</strong>.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+let simN = 2;
+function addRow() {
+  const n = simN++;
+  const div = document.createElement('div');
+  div.className = 'plan-row mb-3 p-2 border rounded';
+  div.innerHTML = `
+    <div class="d-flex justify-content-between mb-1">
+      <span class="hint small fw-semibold">Plato ${n}</span>
+      <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" onclick="removeRow(this)">✕</button>
+    </div>
+    <div class="material-picker" id="picker_s${n}">
+      <label class="form-label small">Producto *</label>
+      <div class="input-group input-group-sm">
+        <input type="text" id="s${n}_search" class="form-control mat-search-input"
+               placeholder="Código o nombre…" autocomplete="off"
+               data-field-id="s${n}" data-types="PT,FERT,HALB,SF">
+        <span class="input-group-text bg-white" onclick="clearPicker('s${n}')" style="cursor:pointer">✕</span>
+      </div>
+      <input type="hidden" name="prod_${n}" id="s${n}_id">
+      <div id="s${n}_dropdown" class="mat-dropdown shadow-sm"
+           style="display:none;position:absolute;z-index:1050;background:#fff;
+                  border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+                  overflow-y:auto;min-width:300px;font-size:.82rem"></div>
+    </div>
+    <div class="mt-2">
+      <label class="form-label small">Cantidad *</label>
+      <input type="number" name="qty_${n}" class="form-control form-control-sm"
+             step="0.001" min="0.001" placeholder="Cantidad">
+    </div>`;
+  document.getElementById('plan-rows').appendChild(div);
+}
+function removeRow(btn) {
+  const rows = document.querySelectorAll('.plan-row');
+  if (rows.length > 1) btn.closest('.plan-row').remove();
+}
+</script>
+{% endblock %}

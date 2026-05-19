@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block page_header %}Historial de movimientos{% endblock %}
+{% block content %}
+<div class="card-soft p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h2 class="h4 mb-1">Kardex de movimientos</h2>
+      <div class="hint">Consulta por documento material, clase de movimiento, producto, lote, factura o guía.</div>
+    </div>
+    <a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Nuevo movimiento</a>
+  </div>
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-md-5"><input class="form-control" type="text" name="q" value="{{ request.GET.q }}" placeholder="Buscar... documento, producto, lote, factura, guía"></div>
+    <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Filtrar</button></div>
+  </form>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Doc. material</th><th>Fecha contable</th><th>Creado</th><th>Clase</th><th>Producto</th><th>Lote</th><th>Cant.</th><th>Proveedor</th><th>Factura</th><th>Guía</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for o in object_list %}
+        <tr>
+          <td><span class="badge text-bg-dark">{{ o.material_document_number }}</span></td>
+          <td>{{ o.posting_date }}</td>
+          <td>{{ o.created_at|date:'d-m-Y H:i' }}</td>
+          <td><span class="badge text-bg-primary">{{ o.movement_type.code }}</span><div class="small text-muted">{{ o.movement_type.name }}</div></td>
+          <td>{{ o.product }}</td>
+          <td>{{ o.lot.lot_number }}</td>
+          <td>{{ o.quantity }}</td>
+          <td>{{ o.supplier|default:'-' }}</td>
+          <td>{{ o.invoice_number|default:'-' }}</td>
+          <td>{{ o.delivery_note_number|default:'-' }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="10" class="text-center text-muted py-4">Sin movimientos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

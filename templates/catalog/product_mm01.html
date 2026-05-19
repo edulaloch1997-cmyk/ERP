@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if is_create %}MM01 — Crear material{% else %}MM02 — {{ product.internal_code }}{% endif %}{% endblock %}
+
+{% block extra_head %}
+<style>
+.mm-tabs{display:flex;border-bottom:2px solid #d9e2ec;margin-bottom:1.5rem;overflow-x:auto;gap:0}
+.mm-tabs a{padding:.5rem 1.1rem;font-size:.88rem;color:var(--muted);text-decoration:none;
+           border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;cursor:pointer}
+.mm-tabs a.active{color:#0d6efd;border-bottom-color:#0d6efd;font-weight:600}
+.mm-tabs a.has-error{color:#dc3545;border-bottom-color:#dc3545}
+.mm-tabs a:hover:not(.active):not(.has-error){background:#f4f7fb;border-radius:.4rem .4rem 0 0}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.fgroup{background:#f8fafc;border:1px solid #e2e8f0;border-radius:.5rem;padding:1rem 1.25rem;margin-bottom:1rem}
+.fgroup legend{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#6b7c93;padding:0 .4rem}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card-soft p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-0">{% if is_create %}Crear material (MM01){% else %}{{ product.internal_code }} — {{ product.name }}{% endif %}</h5>
+      <div class="hint small mt-1">{% if is_create %}Complete las vistas y haga clic en <strong>Crear material</strong>{% else %}Edite la vista y guarde{% endif %}</div>
+    </div>
+    <a href="{% url 'catalog:product_list' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+
+  {# Tab navigator #}
+  <div class="mm-tabs" id="mm-tabs">
+    {% if is_create %}
+      {% for tkey, tlabel, _ in tabs %}
+      {% with f=all_forms|dictsort:tkey %}
+      <a href="#" data-tab="{{ tkey }}"
+         class="{% if tkey == tab_key %}active{% endif %}{% if all_forms|length and all_forms %}{% endif %}"
+         id="nav-{{ tkey }}">
+        {{ forloop.counter }}. {{ tlabel }}
+      </a>
+      {% endwith %}
+      {% endfor %}
+    {% else %}
+      {% for tkey, tlabel, _ in tabs %}
+      <a href="?tab={{ tkey }}" class="{% if tkey == tab_key %}active{% endif %}">
+        {{ forloop.counter }}. {{ tlabel }}
+      </a>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data" id="mm-form">
+    {% csrf_token %}
+
+    {% if is_create %}
+      {# ══ CREATE MODE: all forms rendered, only active tab visible ══ #}
+
+      {# Tab 1: Datos básicos #}
+      {% with f=all_forms.basic %}
+      <div class="tab-panel {% if tab_key == 'basic' %}active{% endif %}" id="panel-basic">
+        {% if f.non_field_errors %}<div class="alert alert-danger">{{ f.non_field_errors }}</div>{% endif %}
+        <fieldset class="fgroup"><legend>Identificación</legend>
+          <div class="row g-3">
+            <div class="col-md-3"><label class="form-label">Código material *</label>{{ f.internal_code }}{% if f.internal_code.errors %}<div class="text-danger small">{{ f.internal_code.errors }}</div>{% endif %}</div>
+            <div class="col-md-5"><label class="form-label">Descripción *</label>{{ f.name }}{% if f.name.errors %}<div class="text-danger small">{{ f.name.errors }}</div>{% endif %}</div>
+            <div class="col-md-4"><label class="form-label">Descripción corta (40 car.)</label>{{ f.name_short }}</div>
+            <div class="col-md-3"><label class="form-label">Tipo de material *</label>{{ f.product_type }}</div>
+            <div class="col-md-3"><label class="form-label">Grupo de material *</label>{{ f.category }}{% if f.category.errors %}<div class="text-danger small">{{ f.category.errors }}</div>{% endif %}</div>
+            <div class="col-md-3"><label class="form-label">UoM base *</label>{{ f.unit }}{% if f.unit.errors %}<div class="text-danger small">{{ f.unit.errors }}</div>{% endif %}</div>
+            <div class="col-md-3"><label class="form-label">UoM compra</label>{{ f.unit_purchase }}</div>
+            <div class="col-md-3"><label class="form-label">Código barras / EAN</label>{{ f.barcode }}</div>
+            <div class="col-md-3"><label class="form-label">Peso bruto (kg)</label>{{ f.weight_gross }}</div>
+            <div class="col-md-3"><label class="form-label">Peso neto (kg)</label>{{ f.weight_net }}</div>
+            <div class="col-md-3 d-flex align-items-end pb-2"><div class="form-check">{{ f.active }}<label class="form-check-label ms-2">Activo</label></div></div>
+          </div>
+        </fieldset>
+      </div>
+      {% endwith %}
+
+      {# Tab 2: Compras #}
+      {% with f=all_forms.purchase %}
+      <div class="tab-panel {% if tab_key == 'purchase' %}active{% endif %}" id="panel-purchase">
+        <fieldset class="fgroup"><legend>Datos de compra</legend>
+          <div class="row g-3">
+            <div class="col-md-3"><label class="form-label">Grupo de compras</label>{{ f.purchasing_group }}</div>
+            <div class="col-md-3"><label class="form-label">UoM pedido compra</label>{{ f.purchase_order_unit }}</div>
+            <div class="col-md-3"><label class="form-label">Cant. mínima pedido</label>{{ f.min_order_qty }}</div>
+            <div class="col-md-3"><label class="form-label">Plazo entrega (días)</label>{{ f.lead_time_days }}</div>
+            <div class="col-md-3"><label class="form-label">Tolerancia sobreentrega (%)</label>{{ f.overdelivery_tol }}</div>
+            <div class="col-md-3"><label class="form-label">Tolerancia subentrega (%)</label>{{ f.underdelivery_tol }}</div>
+            <div class="col-md-3"><label class="form-label">Tiempo proceso recepción (días)</label>{{ f.gr_processing_time }}</div>
+          </div>
+        </fieldset>
+        <fieldset class="fgroup"><legend>Proveedores habilitados</legend>
+          {{ f.suppliers }}<div class="hint small mt-1">Ctrl+clic para seleccionar varios</div>
+        </fieldset>
+      </div>
+      {% endwith %}
+
+      {# Tab 3: MRP #}
+      {% with f=all_forms.mrp %}
+      <div class="tab-panel {% if tab_key == 'mrp' %}active{% endif %}" id="panel-mrp">
+        <fieldset class="fgroup"><legend>Planificación</legend>
+          <div class="row g-3">
+            <div class="col-md-3"><label class="form-label">Tipo MRP</label>{{ f.mrp_type }}</div>
+            <div class="col-md-3"><label class="form-label">Aprovisionamiento</label>{{ f.proc_type }}</div>
+            <div class="col-md-3"><label class="form-label">Punto de reorden</label>{{ f.reorder_point }}</div>
+            <div class="col-md-3"><label class="form-label">Stock mínimo</label>{{ f.min_stock }}</div>
+            <div class="col-md-3"><label class="form-label">Stock máximo</label>{{ f.max_stock }}</div>
+            <div class="col-md-3"><label class="form-label">Stock de seguridad</label>{{ f.safety_stock }}</div>
+            <div class="col-md-3"><label class="form-label">Tamaño de lote</label>{{ f.lot_size }}</div>
+          </div>
+        </fieldset>
+        <fieldset class="fgroup"><legend>Lotes y vencimientos</legend>
+          <div class="row g-3">
+            <div class="col-md-3 d-flex align-items-center pt-3"><div class="form-check">{{ f.controls_lot }}<label class="form-check-label ms-2">Control por lote</label></div></div>
+            <div class="col-md-3 d-flex align-items-center pt-3"><div class="form-check">{{ f.controls_expiry }}<label class="form-check-label ms-2">Control vencimiento</label></div></div>
+            <div class="col-md-3"><label class="form-label">Vida útil (días)</label>{{ f.shelf_life_days }}</div>
+            <div class="col-md-3"><label class="form-label">Vida útil mínima al ingresar</label>{{ f.min_remaining_shelf_life }}</div>
+          </div>
+        </fieldset>
+      </div>
+      {% endwith %}
+
+      {# Tab 4: Contabilidad #}
+      {% with f=all_forms.accounting %}
+      <div class="tab-panel {% if tab_key == 'accounting' %}active{% endif %}" id="panel-accounting">
+        <fieldset class="fgroup"><legend>Valoración</legend>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Control de precio</label>{{ f.price_control }}<div class="hint small mt-1">S = estándar · V = AVCO</div></div>
+            <div class="col-md-4"><label class="form-label">Clase de valoración</label>{{ f.valuation_class }}</div>
+            <div class="col-md-4"><label class="form-label">IVA (%)</label>{{ f.tax_rate }}</div>
+            <div class="col-md-4"><label class="form-label">Precio estándar</label>{{ f.standard_cost }}</div>
+            <div class="col-md-4"><label class="form-label">Precio medio móvil</label>{{ f.moving_avg_price }}</div>
+            <div class="col-md-4"><label class="form-label">Último precio compra</label>{{ f.last_purchase_price }}</div>
+            <div class="col-md-4"><label class="form-label">Precio de venta</label>{{ f.sale_price }}</div>
+          </div>
+        </fieldset>
+      </div>
+      {% endwith %}
+
+      {# Tab 5: Calidad #}
+      {% with f=all_forms.quality %}
+      <div class="tab-panel {% if tab_key == 'quality' %}active{% endif %}" id="panel-quality">
+        <fieldset class="fgroup"><legend>Gestión de calidad</legend>
+          <div class="row g-3">
+            <div class="col-md-3 d-flex align-items-center pt-3"><div class="form-check">{{ f.qm_active }}<label class="form-check-label ms-2">Control calidad activo</label></div></div>
+            <div class="col-md-3 d-flex align-items-center pt-3"><div class="form-check">{{ f.certificate_required }}<label class="form-check-label ms-2">Requiere certificado proveedor</label></div></div>
+            <div class="col-md-6"><label class="form-label">Tipo de inspección</label>{{ f.qm_inspection_type }}</div>
+          </div>
+        </fieldset>
+      </div>
+      {% endwith %}
+
+      {# Buttons for create mode #}
+      <div class="d-flex gap-2 mt-3 pt-3 border-top">
+        <button class="btn btn-success" name="_action" value="save_all">✓ Crear material</button>
+        <button class="btn btn-outline-primary" name="_action" value="next" id="btn-next">Siguiente vista →</button>
+      </div>
+
+    {% else %}
+      {# ══ EDIT MODE: single form for current tab ══ #}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+      {% if tab_key == 'basic' %}
+      <fieldset class="fgroup"><legend>Identificación</legend>
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="col-md-{% if field.name in 'name,name_short' %}6{% elif field.name == 'active' %}3{% else %}3{% endif %}">
+            {% if field.field.widget.input_type != 'checkbox' %}
+              <label class="form-label">{{ field.label }}</label>{{ field }}
+            {% else %}
+              <div class="form-check mt-4">{{ field }}<label class="form-check-label ms-2">{{ field.label }}</label></div>
+            {% endif %}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% elif tab_key == 'purchase' %}
+      <fieldset class="fgroup"><legend>Datos de compra</legend>
+        <div class="row g-3">
+          {% for field in form %}
+          {% if field.name != 'suppliers' %}
+          <div class="col-md-3"><label class="form-label">{{ field.label }}</label>{{ field }}</div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% if form.suppliers %}<fieldset class="fgroup"><legend>Proveedores habilitados</legend>{{ form.suppliers }}<div class="hint small mt-1">Ctrl+clic para seleccionar varios</div></fieldset>{% endif %}
+      {% else %}
+      <fieldset class="fgroup"><legend>{{ tab_label }}</legend>
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="col-md-{% if field.field.widget.input_type == 'checkbox' %}3{% else %}4{% endif %}">
+            {% if field.field.widget.input_type != 'checkbox' %}
+              <label class="form-label">{{ field.label }}</label>{{ field }}
+            {% else %}
+              <div class="form-check mt-4">{{ field }}<label class="form-check-label ms-2">{{ field.label }}</label></div>
+            {% endif %}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
+      <div class="d-flex gap-2 mt-3 pt-3 border-top">
+        <button class="btn btn-primary">Guardar vista "{{ tab_label }}"</button>
+        <a href="{% url 'catalog:product_detail' product.pk %}" class="btn btn-outline-secondary">Ver material</a>
+      </div>
+    {% endif %}
+  </form>
+</div>
+
+<script>
+const tabPanels = document.querySelectorAll('.tab-panel');
+const tabLinks  = document.querySelectorAll('#mm-tabs a[data-tab]');
+const tabKeys   = {{ tabs|length }};
+
+function showTab(key) {
+  tabPanels.forEach(p => p.classList.remove('active'));
+  tabLinks.forEach(a => a.classList.remove('active'));
+  const panel = document.getElementById('panel-' + key);
+  const link  = document.querySelector('#mm-tabs a[data-tab="' + key + '"]');
+  if (panel) panel.classList.add('active');
+  if (link)  link.classList.add('active');
+}
+
+tabLinks.forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    showTab(link.dataset.tab);
+  });
+});
+
+// "Siguiente" button advances tab client-side
+const btnNext = document.getElementById('btn-next');
+if (btnNext) {
+  const keys = Array.from(tabLinks).map(a => a.dataset.tab);
+  btnNext.addEventListener('click', function(e) {
+    e.preventDefault();
+    const activePanel = document.querySelector('.tab-panel.active');
+    const currentId = activePanel ? activePanel.id.replace('panel-', '') : keys[0];
+    const idx = keys.indexOf(currentId);
+    if (idx < keys.length - 1) {
+      showTab(keys[idx + 1]);
+    }
+  });
+}
+
+// Show active tab from server
+showTab('{{ tab_key }}');
+
+// Mark tabs with errors after submit
+{% if is_create %}
+{% for tkey, tlabel, _ in tabs %}
+{% if all_forms %}
+const f{{ forloop.counter }} = document.querySelectorAll('#panel-{{ tkey }} .text-danger');
+if (f{{ forloop.counter }}.length > 0) {
+  const nav = document.querySelector('#mm-tabs a[data-tab="{{ tkey }}"]');
+  if (nav) nav.classList.add('has-error');
+}
+{% endif %}
+{% endfor %}
+{% endif %}
+</script>
+{% endblock %}

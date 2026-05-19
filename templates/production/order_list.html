@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block page_header %}COOISPI — Órdenes de Fabricación{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Órdenes de Fabricación</h5>
+  <a href="{% url 'production:order_create' %}" class="btn btn-primary btn-sm">+ COR1 Nueva orden</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-5"><input name="q" class="form-control form-control-sm" placeholder="N° orden o material…" value="{{ q }}"></div>
+    <div class="col-md-3">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">Todos los estados</option>
+        {% for v,l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>N° Orden</th><th>Material PT</th><th>BOM/v</th><th>Cant. planif.</th><th>Producida</th><th>Inicio plan.</th><th>Estado</th><th>Creado por</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for o in object_list %}
+    <tr>
+      <td><a href="{% url 'production:order_detail' o.pk %}" class="fw-semibold">{{ o.number }}</a></td>
+      <td><code>{{ o.product.internal_code }}</code> {{ o.product.name|truncatechars:25 }}</td>
+      <td>{{ o.bom.code }} v{{ o.bom.version }}</td>
+      <td>{{ o.target_qty }} {{ o.unit.code }}</td>
+      <td class="{% if o.produced_qty >= o.target_qty %}text-success fw-bold{% elif o.produced_qty > 0 %}text-warning{% endif %}">{{ o.produced_qty }}</td>
+      <td>{{ o.planned_start }}</td>
+      <td><span class="badge
+        {% if o.status == 'CLOSED' or o.status == 'CONFIRMED' %}bg-success
+        {% elif o.status == 'CANCELLED' %}bg-danger
+        {% elif o.status == 'RELEASED' or o.status == 'PARTIAL' %}bg-info text-dark
+        {% else %}bg-secondary{% endif %}">{{ o.get_status_display }}</span></td>
+      <td class="small text-muted">{{ o.created_by.username }}</td>
+      <td>
+        <a href="{% url 'production:order_detail' o.pk %}" class="btn btn-outline-primary btn-sm">Ver</a>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">Sin órdenes. <a href="{% url 'production:order_create' %}">Crear primera OP</a></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Proveedores</h2>
+<form method="get" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;">
+  <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Buscar por código, RUT, nombre o nombre corto">
+  <button class="btn" type="submit">Buscar</button>
+  <a class="btn" href="{% url 'catalog:supplier_create' %}">Nuevo proveedor</a>
+</form>
+<table>
+  <tr>
+    <th>Código</th>
+    <th>RUT</th>
+    <th>Razón social</th>
+    <th>Nombre corto</th>
+    <th>Tipo</th>
+    <th>País</th>
+    <th>Activo</th>
+    <th></th>
+  </tr>
+  {% for o in object_list %}
+  <tr>
+    <td>{{ o.code }}</td>
+    <td>{{ o.tax_id }}</td>
+    <td><a href="{% url 'catalog:supplier_detail' o.pk %}">{{ o.name }}</a></td>
+    <td>{{ o.short_name|default:'-' }}</td>
+    <td>{{ o.get_supplier_type_display }}</td>
+    <td>{{ o.country|default:'-' }}</td>
+    <td>{% if o.active %}Sí{% else %}No{% endif %}</td>
+    <td class="actions"><a href="{% url 'catalog:supplier_update' o.pk %}">Editar</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="8">No hay proveedores registrados.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

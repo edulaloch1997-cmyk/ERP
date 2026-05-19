@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block page_header %}Planes de Mantención{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Planes de Mantención</h5>
+  <a href="{% url 'maintenance:plan-create' %}" class="btn btn-primary btn-sm">+ Nuevo plan</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-5"><input name="q" class="form-control form-control-sm" placeholder="Activo o nombre del plan…" value="{{ q }}"></div>
+    <div class="col-md-3">
+      <select name="freq" class="form-select form-select-sm">
+        <option value="">Todas las frecuencias</option>
+        {% for v,l in freq_choices %}<option value="{{ v }}" {% if v == freq %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Activo</th><th>Plan</th><th>Frecuencia</th><th>Próxima fecha</th><th>Presupuesto</th><th>Activo</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for p in object_list %}
+    <tr>
+      <td><a href="{% url 'fixed_assets:detail' p.asset_id %}">{{ p.asset.code }}</a></td>
+      <td>{{ p.name }}</td>
+      <td><span class="badge bg-secondary">{{ p.get_frequency_display }}</span></td>
+      <td>{{ p.start_date }}</td>
+      <td>${{ p.annual_budget|floatformat:0 }}</td>
+      <td>{% if p.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+      <td><a href="{% url 'maintenance:plan-update' p.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Sin planes.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block page_header %}Gestión de Personal{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-7">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">👥</span><h5 class="mb-0">Selección de empleados</h5></div>
+  <div class="hint small mb-4">Filtra por bodega, departamento o búsqueda de nombre/RUT.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Bodega / Centro de trabajo</label>
+        <select name="warehouse" class="form-select"><option value="">Todas las bodegas</option>{% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Departamento</label>
+        <select name="department" class="form-select"><option value="">Todos</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Estado</label>
+        <select name="status" class="form-select"><option value="">Todos</option>{% for v,l in status_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Nombre o RUT</label>
+        <input type="text" name="q" class="form-control" placeholder="Apellido, nombre o 12.345.678-9"></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Buscar</button>
+      <a href="{% url 'personnel:employee_list' %}" class="btn btn-outline-secondary">Limpiar</a>
+      <a href="{% url 'personnel:employee_create' %}" class="btn btn-outline-primary ms-auto">+ Nuevo empleado</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

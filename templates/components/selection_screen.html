@@ -1,0 +1,27 @@
+{#
+  Reusable SAP-style selection screen.
+  Usage: {% include 'components/selection_screen.html' with title="..." hint="..." %}
+  Inside the include, the filters go in {% block filters %}
+  This is used as the INITIAL state before any data loads.
+#}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-7 col-lg-6">
+    <div class="card-soft p-4">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span style="font-size:1.4rem">🔍</span>
+        <h5 class="mb-0">{{ title|default:"Selección inicial" }}</h5>
+      </div>
+      <div class="hint small mb-4">{{ hint|default:"Especifica al menos un criterio de búsqueda y haz clic en Ejecutar." }}</div>
+      <form method="get">
+        <input type="hidden" name="run" value="1">
+        {{ filters_html }}
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary px-5">▶ Ejecutar</button>
+          <a href="?" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

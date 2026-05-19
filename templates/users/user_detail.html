@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block page_header %}Usuario {{ object.username }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-soft p-4">
+      <div class="d-flex justify-content-between mb-3">
+        <h5 class="mb-0">{{ object.get_full_name|default:object.username }}</h5>
+        <span class="badge {% if object.is_active %}bg-success{% else %}bg-danger{% endif %}">
+          {% if object.is_active %}Activo{% else %}Inactivo{% endif %}
+        </span>
+      </div>
+      <table class="table table-sm small">
+        <tr><th class="hint" style="width:40%">Usuario</th><td>{{ object.username }}</td></tr>
+        <tr><th class="hint">Email</th><td>{{ object.email|default:"—" }}</td></tr>
+        <tr><th class="hint">Código empleado</th><td>{{ object.employee_code|default:"—" }}</td></tr>
+        <tr><th class="hint">Admin</th><td>{% if object.is_superuser %}✅ Superadmin{% elif object.is_staff %}Staff{% else %}No{% endif %}</td></tr>
+        <tr><th class="hint">Validador calidad</th><td>{% if object.is_quality_validator %}✅ Sí{% else %}No{% endif %}</td></tr>
+        <tr><th class="hint">Puede cambiar fecha</th><td>{% if object.can_change_posting_date %}✅ Sí{% else %}No{% endif %}</td></tr>
+      </table>
+      <div class="d-flex gap-2 mt-3">
+        <a href="{% url 'users:user_update' object.pk %}" class="btn btn-primary btn-sm">✏️ Editar</a>
+        <a href="{% url 'users:user_list' %}" class="btn btn-outline-secondary btn-sm">← Volver</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-2">Módulos habilitados</strong>
+      {% if object.is_superuser %}
+        <div class="badge bg-primary">Superadmin — acceso total</div>
+      {% elif not object.allowed_modules %}
+        <div class="hint small">Sin restricciones — acceso a todos los módulos</div>
+      {% else %}
+        <div class="d-flex flex-wrap gap-1">
+          {% for mod in object.allowed_modules %}
+          <span class="badge bg-info text-dark">{{ mod }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-2">Bodegas permitidas</strong>
+      {% if not object.allowed_warehouses.exists %}
+        <div class="hint small">Todas las bodegas</div>
+      {% else %}
+        {% for wh in object.allowed_warehouses.all %}
+        <span class="badge bg-secondary me-1">{{ wh.code }}</span>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Clases de movimiento</strong>
+      {% if not object.allowed_movement_types.exists %}
+        <div class="hint small">Todas las clases</div>
+      {% else %}
+        {% for mt in object.allowed_movement_types.all %}
+        <span class="badge bg-secondary me-1">{{ mt.code }}</span>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

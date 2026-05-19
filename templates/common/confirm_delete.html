@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block page_header %}Confirmar eliminación{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:500px">
+  <h5 class="mb-3 text-danger">⚠️ Confirmar eliminación</h5>
+  <p>¿Estás seguro que deseas eliminar <strong>{{ object }}</strong>?</p>
+  <p class="text-muted small">Esta acción no se puede deshacer.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="d-flex gap-2">
+      <button class="btn btn-danger" type="submit">Eliminar definitivamente</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

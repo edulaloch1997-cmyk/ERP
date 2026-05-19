@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}ERP{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    /* ── Design tokens ── */
+    :root {
+      --sidebar-bg:   #0f1f33;
+      --sidebar-bg2:  #172d46;
+      --surface:      #f2f5f9;
+      --card-bg:      #ffffff;
+      --line:         #dce6f0;
+      --text:         #1a2b3c;
+      --muted:        #6b7c93;
+      --accent:       #1565c0;
+      --accent-light: #e8f0fe;
+      --success:      #0f6e56;
+      --danger:       #c0392b;
+      --warning:      #d68910;
+      --radius:       .6rem;
+      --radius-sm:    .4rem;
+    }
+
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: var(--surface); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: .9rem; margin: 0; }
+
+    /* ── Layout shell ── */
+    .app-shell { display: flex; min-height: 100vh; }
+    .content-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 242px; flex-shrink: 0;
+      background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg2) 100%);
+      color: #c5d5e8; padding: .6rem .5rem 2rem;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+    .sidebar-brand { padding: .6rem .6rem .5rem; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: .5rem; }
+    .sidebar-brand .brand-name { font-size: .95rem; font-weight: 700; color: #fff; }
+    .sidebar-brand .brand-sub  { font-size: .7rem; color: #7fa8cc; margin-top: 1px; }
+    .nav-section { font-size: .65rem; text-transform: uppercase; letter-spacing: .09em; color: #5f88a8; font-weight: 600; padding: .7rem .6rem .2rem; }
+    .sidebar a {
+      color: #b8cfe4; text-decoration: none; display: flex; align-items: center;
+      padding: .32rem .65rem; border-radius: var(--radius-sm); font-size: .82rem;
+      line-height: 1.4; gap: .35rem; transition: background .12s, color .12s;
+    }
+    .sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,.11); color: #fff; }
+    .sidebar .tcode { font-size: .66rem; color: #6b98bb; font-family: monospace; margin-left: auto; flex-shrink: 0; }
+
+    /* ── Topbar ── */
+    .topbar {
+      background: var(--card-bg); border-bottom: 1px solid var(--line);
+      padding: .7rem 1.25rem; display: flex; justify-content: space-between; align-items: center;
+    }
+    .topbar-title { font-weight: 600; font-size: .92rem; }
+    .topbar-user  { font-size: .8rem; text-align: right; color: var(--muted); }
+    .topbar-user a { color: var(--muted); text-decoration: none; }
+    .topbar-user a:hover { color: var(--accent); }
+
+    /* ── Page content ── */
+    .page-wrap { padding: 1.1rem 1.25rem; flex: 1; }
+
+    /* ── Cards ── */
+    .card-soft {
+      background: var(--card-bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: 0 2px 8px rgba(15,31,51,.04);
+    }
+
+    /* ── Tables ── */
+    .table { background: var(--card-bg); font-size: .84rem; margin-bottom: 0; }
+    .table thead th {
+      background: #f4f7fb; font-size: .77rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .04em;
+      color: var(--muted); border-bottom: 2px solid var(--line);
+      white-space: nowrap; padding: .55rem .75rem;
+    }
+    .table td { vertical-align: middle; padding: .45rem .75rem; border-color: #eef2f7; }
+    .table-hover tbody tr:hover { background: #f8fafc; }
+
+    /* ── Badges ── */
+    .badge { font-size: .72rem; font-weight: 500; padding: .25em .55em; border-radius: .3rem; }
+
+    /* ── Buttons ── */
+    .btn { font-size: .83rem; border-radius: var(--radius-sm); }
+    .btn-sm { font-size: .78rem; padding: .25rem .6rem; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); }
+    .btn-primary:hover { background: #1251a0; border-color: #1251a0; }
+
+    /* ── Form controls ── */
+    .form-control, .form-select {
+      font-size: .85rem; border-radius: var(--radius-sm);
+      border-color: #d0dae8;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(21,101,192,.12);
+    }
+    .form-label { font-size: .84rem; font-weight: 600; color: var(--text); margin-bottom: .3rem; }
+    .form-control-sm, .form-select-sm { font-size: .8rem; }
+
+    /* ── Hints ── */
+    .hint { color: var(--muted); font-size: .8rem; }
+
+    /* ── Alerts ── */
+    .alert { border-radius: var(--radius-sm); font-size: .84rem; }
+
+    /* ── Page section title ── */
+    .section-divider { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 1rem 0 .4rem; }
+
+    /* ── Status pills (consistent across modules) ── */
+    .status-draft    { background: #f1f3f5; color: #495057; }
+    .status-sent     { background: #dbeafe; color: #1e40af; }
+    .status-active   { background: #d1fae5; color: #065f46; }
+    .status-done     { background: #d1fae5; color: #065f46; }
+    .status-partial  { background: #fef9c3; color: #854d0e; }
+    .status-warning  { background: #fef3c7; color: #92400e; }
+    .status-cancelled{ background: #fee2e2; color: #991b1b; }
+    .status-pending  { background: #e0e7ff; color: #3730a3; }
+
+    @media(max-width:992px) { .sidebar { display: none; } }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-name">ERP Sistema</div>
+      <div class="brand-sub">MM · WM · SD · PP · PM · QM · AA</div>
+    </div>
+
+    <div class="nav-section">Inicio</div>
+    <a href="/">🏠 Inicio</a>
+    <a href="/dashboards/">📊 Dashboards</a>
+
+    <div class="nav-section">MM — Materiales</div>
+    <a href="/catalog/products/">📦 Maestro materiales<span class="tcode">MM60</span></a>
+    <a href="/catalog/products/new/">➕ Crear material<span class="tcode">MM01</span></a>
+    <a href="/catalog/suppliers/">🏭 Proveedores<span class="tcode">MK03</span></a>
+    <a href="/catalog/categories/">🏷️ Grupos material</a>
+    <a href="/catalog/units/">⚖️ Unidades medida</a>
+    <a href="{% url 'catalog:conversion_list' %}">🔄 Conversiones UoM</a>
+
+    <div class="nav-section">MM — Compras</div>
+    <a href="/compras/">🛒 Órdenes de compra<span class="tcode">ME23N</span></a>
+    <a href="/compras/new/">➕ Crear OC<span class="tcode">ME21N</span></a>
+
+    <div class="nav-section">IM/WM — Inventario</div>
+    <a href="{% url 'inventory:migo' %}">📥 MIGO<span class="tcode">MIGO</span></a>
+    <a href="{% url 'inventory:movement_list' %}">📋 Movimientos<span class="tcode">MB03</span></a>
+    <a href="{% url 'inventory:stock_list' %}">🗃️ Stock rápido</a>
+    <a href="/reportes/stock/">📊 MB52 — Stock<span class="tcode">MB52</span></a>
+    <a href="/reportes/movements/">📈 MB51 — Movimientos<span class="tcode">MB51</span></a>
+    <a href="{% url 'inventory:lot_list' %}">🏷️ Lotes</a>
+    <a href="{% url 'inventory:inventory_document_list' %}">📋 Inv. físico<span class="tcode">MI04</span></a>
+    <a href="/reportes/expiry/">⏰ Vencimientos</a>
+
+    <div class="nav-section">WM — Traslados</div>
+    <a href="{% url 'transfers:transfer_list' %}">🔄 Pedidos traslado<span class="tcode">ME27</span></a>
+    <a href="{% url 'transfers:transfer_create' %}">➕ Nuevo traslado</a>
+
+    <div class="nav-section">Bodegas</div>
+    <a href="{% url 'warehouses:warehouse_list' %}">🏢 Bodegas</a>
+    <a href="{% url 'warehouses:storage_list' %}">🗄️ Almacenes</a>
+    <a href="{% url 'warehouses:location_list' %}">📍 Ubicaciones</a>
+
+    <div class="nav-section">SD — Ventas</div>
+    <a href="/ventas/orders/">🧾 Pedidos de venta<span class="tcode">VA03</span></a>
+    <a href="/ventas/orders/new/">➕ Crear pedido<span class="tcode">VA01</span></a>
+    <a href="/ventas/customers/">👥 Clientes<span class="tcode">VD03</span></a>
+
+    <div class="nav-section">PP — Producción</div>
+    <a href="{% url 'production:bom_list' %}">🧪 BOM / Recetas<span class="tcode">CS03</span></a>
+    <a href="{% url 'production:bom_create' %}">➕ Nueva BOM<span class="tcode">CS01</span></a>
+    <a href="{% url 'production:order_list' %}">⚙️ Órdenes fabric.<span class="tcode">COOISPI</span></a>
+    <a href="{% url 'production:order_create' %}">➕ Nueva OP<span class="tcode">COR1</span></a>
+    <a href="{% url 'production:simulation' %}">🧪 Simulador stock<span class="tcode">PP-SIM</span></a>
+
+    <div class="nav-section">PM — Mantención</div>
+    <a href="{% url 'maintenance:gantt' %}">📅 Carta Gantt</a>
+    <a href="{% url 'maintenance:workorder-list' %}">🔧 Órdenes trabajo<span class="tcode">IW33</span></a>
+    <a href="{% url 'maintenance:workorder-create' %}">➕ Nueva OT<span class="tcode">IW31</span></a>
+    <a href="{% url 'maintenance:plan-list' %}">📋 Planes mantención</a>
+
+    <div class="nav-section">QM — Calidad</div>
+    <a href="{% url 'quality:form_list' %}">📋 Formularios calidad</a>
+    <a href="{% url 'quality:pending_validation' %}">⏳ Pendientes validación</a>
+    <a href="{% url 'quality:haccp_list' %}">🛡️ HACCP / PCC</a>
+    <a href="{% url 'quality:record-list' %}">✅ Registros calidad</a>
+
+    <div class="nav-section">AA — Activo Fijo</div>
+    <a href="/assets/">🔩 Activos fijos<span class="tcode">AS03</span></a>
+    <a href="/assets/new/">➕ Nuevo activo<span class="tcode">AS01</span></a>
+    <a href="/catalog/asset-types/">📂 Tipos de activo</a>
+
+    <div class="nav-section">Reportes</div>
+    <a href="/reportes/">📈 Centro reportes</a>
+    <a href="/api/v1/" target="_blank">🔌 API REST</a>
+
+    {% if user.is_superuser %}
+    <div class="nav-section">PA — Personal</div>
+    <a href="{% url 'personnel:employee_list' %}">👷 Empleados<span class="tcode">PA30</span></a>
+    <a href="{% url 'personnel:department_list' %}">🏢 Departamentos</a>
+    <a href="{% url 'personnel:position_list' %}">🪪 Cargos</a>
+    <div class="nav-section">Administración</div>
+    <a href="{% url 'users:user_list' %}">👤 Usuarios</a>
+    <a href="/imports/">📥 Cargas masivas</a>
+    <a href="/admin/">⚙️ Django Admin</a>
+    {% endif %}
+  </aside>
+
+  <!-- ── Main content ── -->
+  <main class="content-area">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">{% block page_header %}ERP{% endblock %}</div>
+      </div>
+      <div class="topbar-user">
+        {% if user.is_authenticated %}
+          <div style="font-weight:600;color:var(--text)">{{ user.get_full_name|default:user.username }}</div>
+          <a href="{% url 'logout' %}">Cerrar sesión</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="page-wrap">
+      {% if messages %}
+        {% for m in messages %}
+        <div class="alert alert-{{ m.tags|default:'secondary' }} alert-dismissible fade show mb-3" role="alert">
+          {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% include "components/material_picker_js.html" %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

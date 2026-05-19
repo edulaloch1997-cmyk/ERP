@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar traslado {{ object.number }}{% else %}Nuevo pedido de traslado{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:600px">
+  <h5 class="mb-3">{% if object %}Editar {{ object.number }}{% else %}Nuevo pedido de traslado (ME27){% endif %}</h5>
+  <div class="hint small mb-3">El número se asigna automáticamente al guardar.</div>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Bodega origen *</label>
+        {{ form.warehouse_from }}{% if form.warehouse_from.errors %}<div class="text-danger small">{{ form.warehouse_from.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Bodega destino *</label>
+        {{ form.warehouse_to }}{% if form.warehouse_to.errors %}<div class="text-danger small">{{ form.warehouse_to.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Fecha solicitud</label>
+        {{ form.requested_date }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Observaciones</label>
+        {{ form.notes }}
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">Guardar traslado</button>
+      <a href="{% url 'transfers:transfer_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

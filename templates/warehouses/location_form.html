@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar ubicación{% else %}Nueva ubicación{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:560px">
+  <h5 class="mb-3">{% if object %}Editar {{ object.code }}{% else %}Nueva ubicación{% endif %}</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label fw-semibold">Almacén *</label>
+        {{ form.storage }}{% if form.storage.errors %}<div class="text-danger small">{{ form.storage.errors }}</div>{% endif %}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold">Código ubicación *</label>
+        {{ form.code }}
+        <div class="hint small mt-1">Para WMS usa formato <code>A-01-01</code> (Pasillo-Nivel-Posición). Para IM usa <code>GEN-001</code>.</div>
+      </div>
+      <div class="col-md-4"><label class="form-label">Pasillo</label>{{ form.aisle }}</div>
+      <div class="col-md-4"><label class="form-label">Nivel</label>{{ form.level }}</div>
+      <div class="col-md-4"><label class="form-label">Posición</label>{{ form.position }}</div>
+      <div class="col-12 d-flex gap-3 mt-1">
+        <div class="form-check">{{ form.is_generic }}<label class="form-check-label ms-2">Ubicación genérica <span class="hint small">(IM — recibe todo el almacén)</span></label></div>
+        <div class="form-check">{{ form.active }}<label class="form-check-label ms-2">Activa</label></div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">Guardar ubicación</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

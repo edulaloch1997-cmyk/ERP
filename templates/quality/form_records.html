@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block page_header %}{{ form_type.name }} — Registros{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">{{ form_type.name }}</h5>
+  <a href="{% url 'quality:form_fill' form_type.pk %}" class="btn btn-primary btn-sm">📝 Nuevo registro</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-2"><select name="year" class="form-select form-select-sm">
+      {% for y in years %}<option value="{{ y }}" {% if y|stringformat:"s" == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2"><select name="month" class="form-select form-select-sm">
+      <option value="">Todos los meses</option>
+      {% for m in months %}<option value="{{ m }}" {% if m|stringformat:"s" == month %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2"><select name="status" class="form-select form-select-sm">
+      <option value="">Todos</option>
+      {% for v,l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft" style="overflow-x:auto">
+  <table class="table table-hover table-sm mb-0" style="font-size:.82rem">
+    <thead class="table-light"><tr>
+      <th>Fecha</th><th>Hora</th><th>Turno</th>
+      {% for f in fields %}<th>{{ f.label }}</th>{% endfor %}
+      <th>Llenado por</th><th>Estado</th><th>Validado por</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for rec in records %}
+    <tr class="{% if rec.status == 'REJECTED' %}table-danger{% elif rec.status == 'PENDING' %}table-warning{% elif rec.status == 'APPROVED' %}table-success{% endif %}">
+      <td>{{ rec.record_date }}</td>
+      <td class="text-muted">{{ rec.record_time|default:"—" }}</td>
+      <td class="text-muted">{{ rec.shift|default:"—" }}</td>
+      {% for f in fields %}
+      {% with ans=rec.answers.all %}
+      <td>{% for a in ans %}{% if a.field_id == f.pk %}
+        <span class="{% if a.is_out_of_range %}text-danger fw-bold{% endif %}">
+          {{ a.value_text|default:a.value_number|default:"—" }}
+        </span>
+      {% endif %}{% endfor %}</td>
+      {% endwith %}
+      {% endfor %}
+      <td>{{ rec.filled_by.username }}</td>
+      <td><span class="badge {% if rec.status == 'APPROVED' %}bg-success{% elif rec.status == 'PENDING' %}bg-warning text-dark{% elif rec.status == 'REJECTED' %}bg-danger{% else %}bg-secondary{% endif %}">{{ rec.get_status_display }}</span></td>
+      <td class="text-muted small">{{ rec.validated_by.username|default:"—" }}</td>
+      <td>{% if rec.status == 'PENDING' %}<a href="{% url 'quality:form_validate' rec.pk %}" class="btn btn-warning btn-sm py-0">Validar</a>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="20" class="text-center text-muted py-3">Sin registros.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

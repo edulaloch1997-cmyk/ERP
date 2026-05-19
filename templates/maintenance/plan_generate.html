@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block page_header %}Generar OT planificadas{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:500px">
+  <h5 class="mb-1">Generar OT — {{ object.name }}</h5>
+  <div class="text-muted small mb-3">
+    Activo: <strong>{{ object.asset.code }}</strong> · Frecuencia: {{ object.get_frequency_display }}
+  </div>
+  <div class="alert alert-info small">
+    Se crearán las fechas de mantención según la frecuencia del plan para el año seleccionado.
+    Las fechas que ya tengan una OT asociada no se duplicarán.
+  </div>
+  <form method="post">{% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Año</label>
+      <select name="year" class="form-select">
+        {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Generar OT planificadas</button>
+      <a href="{% url 'maintenance:plan-list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

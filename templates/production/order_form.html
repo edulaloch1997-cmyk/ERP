@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block page_header %}COR1 — Nueva Orden de Fabricación{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:750px">
+  <h5 class="mb-3">Nueva Orden de Fabricación (COR1)</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">BOM / Receta *</label>
+        {{ form.bom }}
+        <div class="hint small">Al seleccionar la BOM, el producto se completa automáticamente</div>
+      </div>
+      <div class="col-md-6">
+        <div class="material-picker" id="picker_op_product">
+  <label class="form-label">Producto terminado * *</label>
+  <div class="input-group input-group-sm">
+    <input type="text" id="op_product_search" class="form-control mat-search-input"
+           placeholder="Escribe código o nombre…" autocomplete="off"
+           data-field-id="op_product" data-types="PT,FERT,HALB,SF">
+    <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('op_product')">✕</span>
+  </div>
+  <input type="hidden" name="product" id="op_product_id">
+  <div id="op_product_dropdown" class="mat-dropdown shadow-sm"
+       style="display:none;position:absolute;z-index:1050;background:#fff;
+              border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+              overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+  <div id="op_product_badge" class="mt-1" style="display:none">
+    <span class="badge bg-light text-dark border" style="font-size:.78rem" id="op_product_label"></span>
+  </div>
+</div>
+      </div>
+      <div class="col-md-3"><label class="form-label">Cantidad planificada *</label>{{ form.target_qty }}</div>
+      <div class="col-md-3"><label class="form-label">UoM *</label>{{ form.unit }}</div>
+      <div class="col-md-6"><label class="form-label">Centro de producción *</label>{{ form.warehouse }}</div>
+      <div class="col-md-3"><label class="form-label">Fecha inicio plan.</label>{{ form.planned_start }}</div>
+      <div class="col-md-3"><label class="form-label">Fecha fin plan.</label>{{ form.planned_end }}</div>
+      <div class="col-md-6"><label class="form-label">Almacén entrada PT</label>{{ form.storage_pt }}</div>
+      <div class="col-md-6"><label class="form-label">Ubicación entrada PT</label>{{ form.location_pt }}</div>
+      <div class="col-12"><label class="form-label">Notas</label>{{ form.notes }}</div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">Crear orden</button>
+      <a href="{% url 'production:order_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+<script>
+document.getElementById('id_bom').addEventListener('change', function() {
+  if (!this.value) return;
+  fetch(`/produccion/api/bom-product/?bom_id=${this.value}`)
+    .then(r => r.json()).then(d => {
+      if (d.product_id) {
+        document.getElementById('id_product').value = d.product_id;
+        document.getElementById('id_unit').value = d.unit_id;
+        document.getElementById('id_target_qty').placeholder = `Base: ${d.base_qty} ${d.unit_code}`;
+      }
+    });
+});
+</script>
+{% endblock %}

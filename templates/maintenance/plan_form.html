@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar Plan{% else %}Nuevo Plan de Mantención{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:650px">
+  <h5 class="mb-3">{% if object %}Editar plan{% else %}Nuevo plan de mantención{% endif %}</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Activo *</label>
+      {{ form.asset }}
+      {% if form.asset.errors %}<div class="text-danger small">{{ form.asset.errors }}</div>{% endif %}
+      {% if not form.asset.field.queryset.exists %}
+        <div class="alert alert-warning small mt-1">
+          No hay activos fijos registrados. <a href="{% url 'fixed_assets:create' %}">Crear activo primero →</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Nombre del plan *</label>
+      {{ form.name }}{% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Frecuencia *</label>
+        {{ form.frequency }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Fecha inicio *</label>
+        {{ form.start_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Fecha fin (opcional)</label>
+        {{ form.end_date }}
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Presupuesto anual</label>
+        {{ form.annual_budget }}
+      </div>
+      <div class="col-md-6 d-flex align-items-end pb-1">
+        <div class="form-check">
+          {{ form.checklist_required }}
+          <label class="form-check-label ms-2">Requiere checklist</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <div class="form-check">
+        {{ form.active }}
+        <label class="form-check-label ms-2">Plan activo</label>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Guardar plan</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

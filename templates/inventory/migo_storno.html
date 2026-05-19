@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block page_header %}MIGO — Storno de documento{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+
+  {# Step 1: Search form #}
+  <div class="card-soft p-4 mb-3">
+    <h5 class="mb-1">🔁 Storno — Anular documento de material</h5>
+    <div class="hint small mb-3">
+      Ingresa el N° de documento para ver sus movimientos y anularlos con movimientos inversos.
+    </div>
+    <form method="post" action="{% url 'inventory:migo' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="load_storno">
+      <div class="d-flex gap-2 align-items-end">
+        <div style="flex:1;max-width:320px">
+          <label class="form-label small">N° Documento de material</label>
+          <input type="text" name="doc_num" class="form-control"
+                 placeholder="Ej: 5000000001" value="{{ doc_num }}" required>
+        </div>
+        <button class="btn btn-outline-primary">🔍 Buscar</button>
+        <a href="{% url 'inventory:migo' %}" class="btn btn-outline-secondary">← MIGO</a>
+      </div>
+    </form>
+    {% if error %}
+    <div class="alert alert-warning mt-2 small">{{ error }}</div>
+    {% endif %}
+  </div>
+
+  {# Step 2: Show movements + confirm #}
+  {% if movements %}
+  <div class="card-soft p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <strong>Documento {{ doc_num }}</strong>
+      <span class="hint small">{{ movements|length }} movimiento(s) · {{ movements.0.posting_date }}</span>
+    </div>
+    <table class="table table-sm mb-0" style="font-size:.82rem">
+      <thead class="table-light">
+        <tr>
+          <th>Clase</th><th>Material</th><th>Lote</th>
+          <th>Bod. origen</th><th>Bod. destino</th>
+          <th class="text-end">Cantidad</th><th>UoM</th>
+          <th>Mov. inverso</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for m in movements %}
+      <tr>
+        <td><code>{{ m.movement_type.code }}</code><div class="hint" style="font-size:.72rem">{{ m.movement_type.name|truncatechars:25 }}</div></td>
+        <td><code>{{ m.product.internal_code }}</code><div class="hint" style="font-size:.72rem">{{ m.product.name|truncatechars:22 }}</div></td>
+        <td><code>{{ m.lot.lot_number }}</code></td>
+        <td class="small">{{ m.warehouse_from.code|default:"—" }}</td>
+        <td class="small">{{ m.warehouse_to.code|default:"—" }}</td>
+        <td class="text-end fw-semibold">{{ m.quantity|floatformat:3 }}</td>
+        <td>{{ m.product.unit.code }}</td>
+        <td class="small text-muted">
+          {% if m.movement_type.nature == 'OUT' %}→ 102 (entrada)
+          {% elif m.movement_type.nature == 'IN' %}→ 201 (salida)
+          {% else %}→ 312{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-soft p-3">
+    <form method="post" action="{% url 'inventory:migo' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="post_storno">
+      <input type="hidden" name="doc_num" value="{{ doc_num }}">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Motivo de anulación *</label>
+        <input type="text" name="reason" class="form-control"
+               placeholder="Describe el motivo del storno…" required
+               style="max-width:480px">
+      </div>
+      <div class="alert alert-warning small py-2">
+        ⚠ Se crearán <strong>{{ movements|length }} movimiento(s) inverso(s)</strong>.
+        Esta acción no se puede deshacer.
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-danger"
+                onclick="return confirm('¿Confirmar Storno del documento {{ doc_num }}?')">
+          🔁 Ejecutar Storno
+        </button>
+        <a href="{% url 'inventory:migo' %}" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+</div></div>
+{% endblock %}

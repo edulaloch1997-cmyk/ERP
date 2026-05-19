@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block page_header %}Dashboard de inventario{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card-soft metric-card"><div class="metric-label">Posiciones de stock</div><div class="metric-value">{{ stock_count }}</div></div></div>
+  <div class="col-md-3"><div class="card-soft metric-card"><div class="metric-label">Movimientos registrados</div><div class="metric-value">{{ movement_count }}</div></div></div>
+  <div class="col-md-3"><div class="card-soft metric-card"><div class="metric-label">Lotes vencidos</div><div class="metric-value text-danger">{{ expired_lots }}</div></div></div>
+  <div class="col-md-3"><div class="card-soft metric-card"><div class="metric-label">Docs. inventario abiertos</div><div class="metric-value text-warning">{{ inventory_docs_open }}</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card-soft p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2"><div><div class="section-title">Stock por bodega</div><div class="hint">Concentración del inventario.</div></div><span class="legend-chip">D3.js</span></div>
+      <div id="chart-stock-wh" class="chart-box"></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-soft p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2"><div><div class="section-title">Movimientos por clase</div><div class="hint">Top 15 clases más utilizadas.</div></div><select id="movementSort" class="form-select form-select-sm" style="width:180px"><option value="desc">Más usados</option><option value="asc">Menos usados</option></select></div>
+      <div id="chart-movement-type" class="chart-box"></div>
+    </div>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card-soft p-3">
+      <div class="section-title">Productos con más lotes vigentes</div>
+      <div class="hint mb-2">Apoyo a FEFO, calidad y rotación.</div>
+      <div id="chart-expiring" class="chart-box" style="height:360px"></div>
+    </div>
+  </div>
+</div>
+{{ dashboard_stock_by_wh|json_script:'dashboard-stock-wh-data' }}
+{{ dashboard_movements_by_type|json_script:'dashboard-movement-type-data' }}
+{{ dashboard_expiring|json_script:'dashboard-expiring-data' }}
+{% endblock %}
+{% block extra_js %}
+<script>
+function createBarChart({selector, data, labelKey, valueKey, color='#0d6efd'}) {
+  const el = d3.select(selector); el.selectAll('*').remove();
+  if (!data.length) { el.append('div').attr('class','text-muted').text('Sin datos'); return; }
+  const width = el.node().clientWidth || 500; const height = el.node().clientHeight || 300;
+  const margin = {top: 20, right: 20, bottom: 70, left: 60};
+  const svg = el.append('svg').attr('width', width).attr('height', height);
+  const x = d3.scaleBand().domain(data.map(d => d[labelKey])).range([margin.left, width - margin.right]).padding(0.2);
+  const y = d3.scaleLinear().domain([0, d3.max(data, d => +d[valueKey]) || 0]).nice().range([height - margin.bottom, margin.top]);
+  svg.append('g').attr('transform', `translate(0,${height - margin.bottom})`).call(d3.axisBottom(x)).selectAll('text').attr('transform','rotate(-25)').style('text-anchor','end');
+  svg.append('g').attr('transform', `translate(${margin.left},0)`).call(d3.axisLeft(y));
+  svg.selectAll('rect.bar').data(data).enter().append('rect').attr('class','bar').attr('x', d => x(d[labelKey])).attr('y', d => y(+d[valueKey])).attr('width', x.bandwidth()).attr('height', d => y(0) - y(+d[valueKey])).attr('rx', 6).attr('fill', color).append('title').text(d => `${d[labelKey]}: ${d[valueKey]}`);
+}
+const stockData = JSON.parse(document.getElementById('dashboard-stock-wh-data').textContent);
+const movementDataBase = JSON.parse(document.getElementById('dashboard-movement-type-data').textContent);
+const expiringData = JSON.parse(document.getElementById('dashboard-expiring-data').textContent);
+function renderAll() {
+  createBarChart({selector:'#chart-stock-wh', data:stockData, labelKey:'warehouse', valueKey:'quantity', color:'#198754'});
+  const dir = document.getElementById('movementSort').value;
+  const movementData = [...movementDataBase].sort((a,b)=> dir==='asc' ? a.total-b.total : b.total-a.total);
+  createBarChart({selector:'#chart-movement-type', data:movementData, labelKey:'code', valueKey:'total', color:'#0d6efd'});
+  createBarChart({selector:'#chart-expiring', data:expiringData, labelKey:'product', valueKey:'total', color:'#fd7e14'});
+}
+document.getElementById('movementSort').addEventListener('change', renderAll);
+window.addEventListener('resize', renderAll);
+renderAll();
+</script>
+{% endblock %}

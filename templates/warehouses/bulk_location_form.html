@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block page_header %}Crear ubicaciones WMS en grilla{% endblock %}
+{% block extra_head %}
+<style>
+.grid-preview{display:flex;flex-wrap:wrap;gap:4px;margin-top:.75rem}
+.grid-badge{background:#dbeafe;color:#1e40af;border-radius:.3rem;padding:.15rem .45rem;font-size:.75rem;font-family:monospace}
+</style>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-soft p-4">
+      <h5 class="mb-1">⊞ Crear grilla de ubicaciones WMS</h5>
+      <div class="hint small mb-4">
+        Define pasillos, niveles y posiciones para generar todas las combinaciones de una vez.
+        El código se construye como <code>Pasillo-Nivel-Posición</code> (ej: <code>A-01-03</code>).
+        Las ubicaciones que ya existan se omiten sin error.
+      </div>
+      <form method="post" id="grid-form">{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Almacén *</label>
+          {{ form.storage }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Pasillos *</label>
+          {{ form.aisles }}
+          <div class="hint small mt-1">{{ form.aisles.help_text }}</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Niveles *</label>
+          {{ form.levels }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Posiciones *</label>
+          {{ form.positions }}
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary" name="action" value="create">✓ Crear ubicaciones</button>
+          <button type="button" class="btn btn-outline-secondary" id="btn-preview">Vista previa</button>
+          <a href="{% url 'warehouses:warehouse_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-soft p-4">
+      <strong class="d-block mb-2">Vista previa de ubicaciones a crear</strong>
+      <div class="hint small mb-2">Se generará una ubicación por cada combinación de Pasillo × Nivel × Posición.</div>
+      <div id="preview-container">
+        {% if preview %}
+        <div class="grid-preview">
+          {% for code,a,l,p in preview %}
+          <span class="grid-badge">{{ code }}</span>
+          {% endfor %}
+        </div>
+        <div class="hint small mt-2"><strong>{{ preview|length }}</strong> ubicaciones</div>
+        {% else %}
+        <div class="text-muted small">Completa el formulario y haz clic en "Vista previa" para ver las ubicaciones que se generarán.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-soft p-3 mt-3">
+      <strong class="d-block mb-2 small">Ejemplos comunes</strong>
+      <div class="small text-muted">
+        <div class="mb-1">Bodega simple IM: <code>A</code> / <code>01</code> / <code>01</code> → 1 ubicación genérica</div>
+        <div class="mb-1">Bodega WMS pequeña: Pasillos <code>A,B,C</code> / Niveles <code>01,02,03</code> / Posiciones <code>01,02,03,04</code> → 36 ubicaciones</div>
+        <div>Bodega WMS grande: Pasillos <code>A,B,C,D,E</code> / Niveles <code>01,02,03,04,05</code> / Posiciones <code>01,02,03,04,05,06</code> → 150 ubicaciones</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('btn-preview').addEventListener('click', function() {
+  const aisles    = document.querySelector('[name=aisles]').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const levels    = document.querySelector('[name=levels]').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const positions = document.querySelector('[name=positions]').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const codes = [];
+  for (const a of aisles) for (const l of levels) for (const p of positions)
+    codes.push(`${a}-${l}-${p}`);
+  const container = document.getElementById('preview-container');
+  if (!codes.length) { container.innerHTML = '<div class="text-muted small">Ingresa al menos un valor en cada campo.</div>'; return; }
+  container.innerHTML =
+    '<div class="grid-preview">' +
+    codes.map(c => `<span class="grid-badge">${c}</span>`).join('') +
+    '</div><div class="hint small mt-2"><strong>' + codes.length + '</strong> ubicaciones</div>';
+});
+</script>
+{% endblock %}

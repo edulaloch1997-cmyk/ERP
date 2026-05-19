@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block page_header %}Proveedor {{ object.code }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="mb-1">{{ object.name }}</h5>
+          <span class="badge bg-secondary">{{ object.code }}</span>
+          <span class="badge bg-secondary ms-1">{{ object.get_supplier_type_display }}</span>
+          {% if not object.active %}<span class="badge bg-danger ms-1">Inactivo</span>{% endif %}
+        </div>
+        <a href="{% url 'catalog:supplier_update' object.pk %}" class="btn btn-outline-secondary btn-sm">✏️ Editar</a>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-4"><div class="hint">RUT / Tax ID</div><div>{{ object.tax_id }}</div></div>
+        <div class="col-sm-4"><div class="hint">Nombre corto</div><div>{{ object.short_name|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">País</div><div>{{ object.country }}</div></div>
+        <div class="col-sm-4"><div class="hint">Moneda</div><div>{{ object.currency }}</div></div>
+        <div class="col-sm-4"><div class="hint">Condición de pago</div><div>{{ object.payment_terms|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Incoterm</div><div>{{ object.incoterm|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Plazo entrega</div><div>{{ object.lead_time_days }} días</div></div>
+        <div class="col-sm-4"><div class="hint">Contacto</div><div>{{ object.contact_name|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Teléfono</div><div>{{ object.phone|default:"—" }}</div></div>
+        <div class="col-sm-6"><div class="hint">Correo</div><div>{{ object.email|default:"—" }}</div></div>
+        <div class="col-sm-6"><div class="hint">Dirección</div><div>{{ object.address|default:"—" }}</div></div>
+        {% if object.notes %}<div class="col-12"><div class="hint">Notas</div><div>{{ object.notes }}</div></div>{% endif %}
+      </div>
+    </div>
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Materiales habilitados ({{ products|length }})</strong>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Código</th><th>Material</th><th>Tipo</th><th>UoM</th></tr></thead>
+        <tbody>
+        {% for p in products %}
+        <tr>
+          <td><a href="{% url 'catalog:product_detail' p.pk %}"><code>{{ p.internal_code }}</code></a></td>
+          <td>{{ p.name }}</td>
+          <td>{{ p.get_product_type_display }}</td>
+          <td>{{ p.unit }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="text-muted text-center">Sin materiales habilitados</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Acciones</strong>
+      <div class="d-grid gap-2">
+        <a href="{% url 'catalog:supplier_update' object.pk %}" class="btn btn-outline-secondary btn-sm">✏️ Editar proveedor</a>
+        <a href="/compras/new/?supplier={{ object.pk }}" class="btn btn-outline-primary btn-sm">🛒 Nueva OC para este proveedor</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

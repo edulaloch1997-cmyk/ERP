@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block page_header %}Órdenes de Trabajo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Órdenes de Trabajo (OT)</h5>
+  <a href="{% url 'maintenance:workorder-create' %}" class="btn btn-primary btn-sm">+ Nueva OT</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-4"><input name="q" class="form-control form-control-sm" placeholder="Código OT, activo o descripción…" value="{{ q }}"></div>
+    <div class="col-md-3">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">Todos los estados</option>
+        {% for v,l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="asset" class="form-select form-select-sm">
+        <option value="">Todos los activos</option>
+        {% for a in assets %}<option value="{{ a.pk }}" {% if a.pk|stringformat:"s" == asset_f %}selected{% endif %}>{{ a.code }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Código OT</th><th>Activo</th><th>Plan</th><th>F. Programada</th><th>F. Ejecución</th><th>Estado</th><th>Costo real</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for wo in object_list %}
+    <tr>
+      <td><a href="{% url 'maintenance:workorder-detail' wo.pk %}" class="fw-semibold">{{ wo.code }}</a></td>
+      <td><a href="{% url 'fixed_assets:detail' wo.asset_id %}">{{ wo.asset.code }}</a></td>
+      <td class="small text-muted">{{ wo.plan.name|default:"—"|truncatechars:25 }}</td>
+      <td>{{ wo.scheduled_date|default:"—" }}</td>
+      <td>{{ wo.executed_date|default:"—" }}</td>
+      <td><span class="badge {% if wo.status == 'DONE' %}bg-success{% elif wo.status == 'EXEC' %}bg-info text-dark{% elif wo.status == 'PLAN' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ wo.get_status_display }}</span></td>
+      <td>{% if wo.real_cost %}${{ wo.real_cost|floatformat:0 }}{% else %}—{% endif %}</td>
+      <td>
+        <a href="{% url 'maintenance:workorder-detail' wo.pk %}" class="btn btn-outline-primary btn-sm">Ver</a>
+        <a href="{% url 'maintenance:workorder-update' wo.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">Sin órdenes.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

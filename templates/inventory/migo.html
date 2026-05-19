@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+{% block page_header %}MIGO — Registro de mercancías{% endblock %}
+{% block extra_head %}
+<style>
+.migo-txn-card{border:1px solid var(--line);border-radius:.6rem;padding:.75rem 1rem;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}
+.migo-txn-card:hover{border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.1)}
+.migo-txn-card.selected{border-color:#0d6efd;background:#f0f6ff}
+.migo-header{background:#eaf0fb;border:1px solid #c8d8f4;border-radius:.6rem;padding:1rem 1.25rem;margin-bottom:1rem}
+.pos-card{background:#fff;border:1px solid #e2e8f0;border-radius:.5rem;padding:.75rem 1rem;margin-bottom:.5rem}
+.pos-num{width:28px;height:28px;background:#0d6efd;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;flex-shrink:0}
+.doc-ref-badge{font-size:.75rem;background:#dbeafe;color:#1e40af;padding:.2rem .6rem;border-radius:999px}
+select.loading{opacity:.5}
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if step == 1 or not step %}
+{# ── STEP 1: Transaction selector ─────────────────────────────────────── #}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card-soft p-4">
+      <h5 class="mb-1">MIGO — Registro de movimientos</h5>
+      <div class="hint small mb-4">Selecciona el tipo de transacción y el documento de referencia.</div>
+      <form method="post" id="migo-step1">{% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Tipo de transacción</label>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '101_po' or not pre_txn %}selected{% endif %}" onclick="selectTxn('101_po',this)">
+                <input type="radio" name="txn_type" value="101_po" {% if pre_txn == '101_po' or not pre_txn %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">📥 Entrada mercancías / OC</div>
+                <div class="hint" style="font-size:.75rem">Recibir contra orden de compra (mov. 101)</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '107_transfer' %}selected{% endif %}" onclick="selectTxn('107_transfer',this)">
+                <input type="radio" name="txn_type" value="107_transfer" {% if pre_txn == '107_transfer' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">📥 Recepción de traslado</div>
+                <div class="hint" style="font-size:.75rem">Recibir pedido de traslado (mov. 107)</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '101_free' %}selected{% endif %}" onclick="selectTxn('101_free',this)">
+                <input type="radio" name="txn_type" value="101_free" {% if pre_txn == '101_free' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">📦 Entrada libre</div>
+                <div class="hint" style="font-size:.75rem">Ingreso sin OC (mov. 101)</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '201_free' %}selected{% endif %}" onclick="selectTxn('201_free',this)">
+                <input type="radio" name="txn_type" value="201_free" {% if pre_txn == '201_free' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">📤 Salida de mercancías</div>
+                <div class="hint" style="font-size:.75rem">Salida libre (mov. 201)</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '601_so' %}selected{% endif %}" onclick="selectTxn('601_so',this)">
+                <input type="radio" name="txn_type" value="601_so" {% if pre_txn == '601_so' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">🛒 Salida por pedido venta</div>
+                <div class="hint" style="font-size:.75rem">Despacho a cliente (mov. 601)</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '311_sloc' %}selected{% endif %}" onclick="selectTxn('311_sloc',this)">
+                <input type="radio" name="txn_type" value="311_sloc" {% if pre_txn == '311_sloc' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">🔄 Traslado entre almacenes</div>
+                <div class="hint" style="font-size:.75rem">Mismo centro (mov. 311)</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="migo-txn-card {% if pre_txn == '122_return' %}selected{% endif %}" onclick="selectTxn('122_return',this)">
+                <input type="radio" name="txn_type" value="122_return" {% if pre_txn == '122_return' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small">↩ Devolución a proveedor</div>
+                <div class="hint" style="font-size:.75rem">Retornar a proveedor (mov. 122)</div>
+              </div>
+            </div>
+            <div class="col-md-6" style="border:1px solid #dc3545;border-radius:.6rem;padding:2px;">
+              <div class="migo-txn-card {% if pre_txn == 'storno' %}selected{% endif %}" onclick="selectTxn('storno',this)" style="border:none">
+                <input type="radio" name="txn_type" value="storno" {% if pre_txn == 'storno' %}checked{% endif %} class="d-none">
+                <div class="fw-semibold small text-danger">🔁 Storno — Anular documento</div>
+                <div class="hint" style="font-size:.75rem">Reversar por N° documento material</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="ref-po-block" class="mb-3">
+          <label class="form-label fw-semibold">N° Orden de Compra</label>
+          <input type="text" name="po_number" class="form-control" value="{{ pre_ref_num }}" placeholder="Ej: OC-000001">
+        </div>
+        <div id="ref-so-block" class="mb-3 d-none">
+          <label class="form-label fw-semibold">N° Pedido de Venta</label>
+          <input type="text" name="so_number" class="form-control" placeholder="Ej: PV-000001">
+        </div>
+        <div id="ref-tr-block" class="mb-3 d-none">
+          <label class="form-label fw-semibold">N° Pedido de Traslado</label>
+          <input type="text" name="transfer_number" class="form-control" placeholder="Ej: TR-000001">
+        </div>
+        <input type="hidden" name="action" id="step1-action" value="load_po">
+        <button class="btn btn-primary w-100 mt-2">Cargar documento →</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Accesos rápidos</strong>
+      <div class="d-grid gap-2">
+        <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-secondary btn-sm">MB03 — Ver documentos material</a>
+        <a href="/reportes/stock/" class="btn btn-outline-secondary btn-sm">MB52 — Ver stock</a>
+        <a href="/reportes/movements/" class="btn btn-outline-secondary btn-sm">MB51 — Ver movimientos</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% elif step == 2 %}
+{# ── STEP 2: Document lines ───────────────────────────────────────────── #}
+<form method="post" enctype="multipart/form-data" id="migo-doc-form">
+  {% csrf_token %}
+  <input type="hidden" name="action" id="step2-action"
+         value="{% if txn == '601_so' %}post_so{% elif txn == 'storno' %}post_storno{% else %}post_document{% endif %}">
+  <input type="hidden" name="ref_type" value="{{ ref_type }}">
+  <input type="hidden" name="ref_num"  value="{{ ref_num }}">
+  <input type="hidden" name="txn"      value="{{ txn }}">
+
+  {# Header #}
+  <div class="migo-header mb-3">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+          <span class="doc-ref-badge">{{ txn_label }}</span>
+          {% if ref_num %}<span class="doc-ref-badge">Ref: {{ ref_num }}</span>{% endif %}
+        </div>
+        {% if ref_obj %}
+        <div class="small">
+          {% if ref_type == 'po' %}Proveedor: <strong>{{ ref_obj.supplier.name }}</strong> · Bodega: <strong>{{ ref_obj.warehouse.code }}</strong>
+          {% elif ref_type == 'transfer' %}{{ ref_obj.warehouse_from.code }} → {{ ref_obj.warehouse_to.code }}{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="col-md-2"><label class="form-label small">Fecha contable *</label>
+        <input type="date" name="posting_date" class="form-control form-control-sm" value="{{ today }}" required></div>
+      <div class="col-md-2"><label class="form-label small">Fecha documento</label>
+        <input type="date" name="document_date" class="form-control form-control-sm" value="{{ today }}"></div>
+      <div class="col-md-2"><label class="form-label small">Foto/PDF Factura</label>
+        <input type="file" name="invoice_file" class="form-control form-control-sm" accept="image/*,.pdf"></div>
+      <div class="col-12"><label class="form-label small">Referencia / Texto cabecera</label>
+        <input type="text" name="header_ref" class="form-control form-control-sm" value="{{ ref_num }}" placeholder="N° factura, guía, observación…"></div>
+    </div>
+  </div>
+
+  {# Positions #}
+  <div class="card-soft p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <strong>Posiciones del documento</strong>
+      <span class="badge bg-secondary">{{ lines|length }} posición{% if lines|length != 1 %}es{% endif %}</span>
+    </div>
+
+    {% for line in lines %}
+    {% with i=forloop.counter %}
+    <div class="pos-card">
+      {# Hidden fields #}
+      <input type="hidden" name="line_product_{{ i }}" value="{{ line.product.pk }}">
+      <input type="hidden" name="line_mvtype_{{ i }}"  value="{{ line.mv_code }}">
+      <input type="hidden" name="line_ref_id_{{ i }}"  value="{{ line.ref_line_id }}">
+      {# Movement nature for JS (IN or OUT) #}
+      <input type="hidden" class="line-nature" value="{% if line.mv_code == '101' or line.mv_code == '107' %}IN{% else %}OUT{% endif %}">
+
+      <div class="d-flex gap-3 align-items-start flex-wrap">
+        <div class="pos-num">{{ i }}</div>
+        <div class="flex-grow-1">
+          <div class="row g-2">
+
+            {# Material info #}
+            <div class="col-md-4">
+              <div class="fw-semibold small"><code>{{ line.product.internal_code }}</code></div>
+              <div class="text-muted" style="font-size:.8rem">{{ line.product.name|truncatechars:45 }}</div>
+              <div class="hint" style="font-size:.75rem">UoM: {{ line.product.unit }}</div>
+            </div>
+
+            {# Quantity #}
+            <div class="col-md-2">
+              <label class="form-label small">Cantidad</label>
+              <input type="number" name="line_qty_{{ i }}" class="form-control form-control-sm text-end"
+                     step="0.001" min="0" value="{{ line.qty_suggested|floatformat:3 }}" required>
+              {% if ref_type == 'po' %}
+              <div class="hint" style="font-size:.72rem">Pedido: {{ line.qty_ordered|floatformat:3 }} · Rec: {{ line.qty_received|floatformat:3 }}</div>
+              {% elif ref_type == 'transfer' %}
+              <div class="hint" style="font-size:.72rem">Desp: {{ line.qty_dispatched|floatformat:3 }} · Rec: {{ line.qty_received|floatformat:3 }}</div>
+              {% endif %}
+            </div>
+
+            {# Lot #}
+            <div class="col-md-2">
+              <label class="form-label small">Lote</label>
+              {% if line.lot %}
+                {# Transfer — lot fixed #}
+                <input type="hidden" name="line_lot_{{ i }}" value="{{ line.lot.pk }}">
+                <input class="form-control form-control-sm" value="{{ line.lot.lot_number }}" readonly>
+              {% else %}
+                {# PO or free — new lot number #}
+                <input type="text" name="line_lot_number_{{ i }}" class="form-control form-control-sm" placeholder="N° lote">
+              {% endif %}
+            </div>
+
+            {# Production date + expiry (PO/free only) #}
+            {% if ref_type != 'transfer' %}
+            <div class="col-md-2">
+              <label class="form-label small">F. Elaboración</label>
+              <input type="date" name="line_prod_date_{{ i }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Vencimiento</label>
+              <input type="date" name="line_expiry_{{ i }}" class="form-control form-control-sm">
+            </div>
+            {% endif %}
+
+            {# ── Destination: warehouse already fixed for PO, cascades for free ── #}
+            {% if ref_type == 'po' %}
+            {# Bodega fija de la OC — only storage/location cascade #}
+            <input type="hidden" name="line_wh_to_{{ i }}" value="{{ line.wh_to_id }}">
+            <div class="col-md-3">
+              <label class="form-label small">Almacén destino</label>
+              <select name="line_storage_to_{{ i }}" class="form-select form-select-sm"
+                      id="st-to-{{ i }}"
+                      onchange="loadLocs('loc-to-{{ i }}', this.value, '{{ line.product.pk }}', 'IN')">
+                <option value="">— Seleccionar —</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Ubicación destino</label>
+              <select name="line_location_to_{{ i }}" class="form-select form-select-sm" id="loc-to-{{ i }}">
+                <option value="">—</option>
+              </select>
+            </div>
+
+            {% elif ref_type == 'transfer' %}
+            {# Both fixed from transfer #}
+            <input type="hidden" name="line_wh_to_{{ i }}"       value="{{ line.wh_to_id }}">
+            <input type="hidden" name="line_storage_to_{{ i }}"   value="{{ line.storage_to_id }}">
+            <input type="hidden" name="line_location_to_{{ i }}"  value="{{ line.location_to_id }}">
+            <div class="col-md-3">
+              <label class="form-label small">Destino</label>
+              <input class="form-control form-control-sm" value="{{ line.storage_to_code }}/{{ line.location_to_code }}" readonly>
+            </div>
+            {% else %}
+            {# Free movement — full cascade #}
+            <div class="col-md-2">
+              <label class="form-label small">Bodega</label>
+              <select name="line_wh_to_{{ i }}" class="form-select form-select-sm"
+                      onchange="loadStorages('st-to-{{ i }}', this.value, '{{ line.product.pk }}', 'IN', 'loc-to-{{ i }}')">
+                <option value="">—</option>
+                {% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Almacén</label>
+              <select name="line_storage_to_{{ i }}" class="form-select form-select-sm" id="st-to-{{ i }}"
+                      onchange="loadLocs('loc-to-{{ i }}', this.value, '{{ line.product.pk }}', 'IN')">
+                <option value="">—</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Ubicación</label>
+              <select name="line_location_to_{{ i }}" class="form-select form-select-sm" id="loc-to-{{ i }}">
+                <option value="">—</option>
+              </select>
+            </div>
+            {% endif %}
+
+            {# Cost — pre-filled from OC line price #}
+            <div class="col-md-2">
+              <label class="form-label small">Costo unitario</label>
+              <input type="number" name="line_cost_{{ i }}" class="form-control form-control-sm"
+                     step="0.0001" value="{{ line.unit_cost|floatformat:4 }}" id="cost-{{ i }}">
+              {% if ref_type == 'po' %}<div class="hint" style="font-size:.72rem">Precio OC</div>{% endif %}
+            </div>
+
+            {% if ref_type == 'po' %}
+            <div class="col-md-2">
+              <label class="form-label small">N° Factura</label>
+              <input type="text" name="line_invoice_{{ i }}" class="form-control form-control-sm">
+            </div>
+            {% endif %}
+
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="alert alert-info small">Modo libre — agrega movimientos con el <a href="{% url 'inventory:movement_create' %}">formulario de movimiento</a>.</div>
+    {% endfor %}
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-success" type="submit"
+            onclick="return confirm('¿Confirmar contabilización?')">
+      ✓ Contabilizar ({{ lines|length }} pos.)
+    </button>
+    <a href="{% url 'inventory:migo' %}" class="btn btn-outline-secondary">← Nueva transacción</a>
+  </div>
+</form>
+
+{# ── JS: smart cascades ── #}
+<script>
+const API_ST  = '/inventory/migo/storages2/';
+const API_LOC = '/inventory/migo/locations2/';
+const API_LOT = '/inventory/migo/lots2/';
+
+function setLoading(sel, on) {
+  if (!sel) return;
+  sel.classList.toggle('loading', on);
+  sel.disabled = on;
+}
+
+function clearSelect(sel, placeholder) {
+  sel.innerHTML = `<option value="">${placeholder}</option>`;
+}
+
+function loadStorages(stSelId, whId, productId, nature, locSelId) {
+  const stSel  = document.getElementById(stSelId);
+  const locSel = locSelId ? document.getElementById(locSelId) : null;
+  if (!whId || !stSel) return;
+  clearSelect(stSel, '— Cargando… —');
+  if (locSel) clearSelect(locSel, '—');
+  setLoading(stSel, true);
+  fetch(`${API_ST}?wh=${whId}&product=${productId}&nature=${nature}`)
+    .then(r => r.json())
+    .then(d => {
+      setLoading(stSel, false);
+      clearSelect(stSel, '— Almacén —');
+      d.storages.forEach(s => {
+        const o = new Option(`${s.code} — ${s.name}`, s.id);
+        stSel.add(o);
+      });
+      // If only one option, auto-select
+      if (d.storages.length === 1) {
+        stSel.value = d.storages[0].id;
+        if (locSelId) loadLocs(locSelId, d.storages[0].id, productId, nature);
+      }
+    });
+}
+
+function loadLocs(locSelId, stId, productId, nature) {
+  const locSel = document.getElementById(locSelId);
+  if (!stId || !locSel) return;
+  clearSelect(locSel, '— Cargando… —');
+  setLoading(locSel, true);
+  fetch(`${API_LOC}?storage=${stId}&product=${productId}&nature=${nature}`)
+    .then(r => r.json())
+    .then(d => {
+      setLoading(locSel, false);
+      clearSelect(locSel, '— Ubicación —');
+      d.locations.forEach(l => locSel.add(new Option(l.code, l.id)));
+      if (d.locations.length === 1) locSel.value = d.locations[0].id;
+    });
+}
+
+// ── Auto-load storages for PO lines on page load ──
+{% if ref_type == 'po' %}
+{% for line in lines %}
+{% with i=forloop.counter %}
+(function() {
+  const stSel = document.getElementById('st-to-{{ i }}');
+  if (!stSel) return;
+  fetch(`${API_ST}?wh={{ line.wh_to_id }}&product={{ line.product.pk }}&nature=IN`)
+    .then(r => r.json())
+    .then(d => {
+      clearSelect(stSel, '— Almacén —');
+      d.storages.forEach(s => stSel.add(new Option(`${s.code} — ${s.name}`, s.id)));
+      {% comment %}Auto-select if only one{% endcomment %}
+      if (d.storages.length === 1) {
+        stSel.value = d.storages[0].id;
+        loadLocs('loc-to-{{ i }}', d.storages[0].id, '{{ line.product.pk }}', 'IN');
+      }
+    });
+})();
+{% endwith %}
+{% endfor %}
+{% endif %}
+</script>
+{% endif %}
+
+{# Step 1 JS #}
+<script>
+function selectTxn(val, card) {
+  document.querySelectorAll('.migo-txn-card').forEach(c => c.classList.remove('selected'));
+  const soBlock = document.getElementById('ref-so-block'); if (soBlock) soBlock.className = 'mb-3 d-none';
+  card.classList.add('selected');
+  document.querySelector(`input[value="${val}"]`).checked = true;
+  const poBlock = document.getElementById('ref-po-block');
+  const trBlock = document.getElementById('ref-tr-block');
+  const action  = document.getElementById('step1-action');
+  if (val === '101_po') {
+    poBlock && (poBlock.className = 'mb-3');
+    trBlock && (trBlock.className = 'mb-3 d-none');
+    if (action) action.value = 'load_po';
+  } else if (val === '107_transfer') {
+    poBlock && (poBlock.className = 'mb-3 d-none');
+    trBlock && (trBlock.className = 'mb-3');
+    if (action) action.value = 'load_transfer';
+  } else if (val === '601_so') {
+    poBlock && (poBlock.className = 'mb-3 d-none');
+    trBlock && (trBlock.className = 'mb-3 d-none');
+    const soBlock = document.getElementById('ref-so-block');
+    if (soBlock) soBlock.className = 'mb-3';
+    if (action) action.value = 'load_so';
+  } else if (val === '122_return') {
+    poBlock && (poBlock.className = 'mb-3');
+    trBlock && (trBlock.className = 'mb-3 d-none');
+    if (action) action.value = 'load_return';
+  } else if (val === '311_sloc') {
+    poBlock && (poBlock.className = 'mb-3 d-none');
+    trBlock && (trBlock.className = 'mb-3 d-none');
+    if (action) action.value = 'load_sloc';
+  } else if (val === 'storno') {
+    poBlock && (poBlock.className = 'mb-3 d-none');
+    trBlock && (trBlock.className = 'mb-3 d-none');
+    if (action) action.value = 'load_storno';
+  } else {
+    poBlock && (poBlock.className = 'mb-3 d-none');
+    trBlock && (trBlock.className = 'mb-3 d-none');
+    if (action) action.value = 'load_free';
+  }
+}
+{% if pre_txn %}
+const preCard = document.querySelector(`input[value="{{ pre_txn }}"]`);
+if (preCard) selectTxn('{{ pre_txn }}', preCard.closest('.migo-txn-card') || preCard.parentElement);
+{% endif %}
+</script>
+{% endblock %}

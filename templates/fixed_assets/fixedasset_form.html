@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar Activo {{ object.code }}{% else %}Nuevo Activo Fijo{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">{% if object %}Editar {{ object.code }}{% else %}Nuevo Activo Fijo{% endif %}</h5>
+    <a href="{% url 'fixed_assets:list' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <h6 class="text-muted mb-2" style="text-transform:uppercase;font-size:.75rem;letter-spacing:.06em">Identificación</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><label class="form-label">Código *</label>{{ form.code }}{% if form.code.errors %}<div class="text-danger small">{{ form.code.errors }}</div>{% endif %}</div>
+      <div class="col-md-5"><label class="form-label">Nombre *</label>{{ form.name }}</div>
+      <div class="col-md-4"><label class="form-label">Tipo de activo *</label>{{ form.asset_type }}{% if form.asset_type.errors %}<div class="text-danger small">{{ form.asset_type.errors }}</div>{% endif %}</div>
+      <div class="col-12"><label class="form-label">Descripción</label>{{ form.description }}</div>
+    </div>
+
+    <h6 class="text-muted mb-2" style="text-transform:uppercase;font-size:.75rem;letter-spacing:.06em">Datos técnicos</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><label class="form-label">Marca</label>{{ form.brand }}</div>
+      <div class="col-md-3"><label class="form-label">Modelo</label>{{ form.model }}</div>
+      <div class="col-md-3"><label class="form-label">N° Serie</label>{{ form.serial_number }}</div>
+      <div class="col-md-3" id="plate-field"><label class="form-label">Patente</label>{{ form.plate }}</div>
+    </div>
+
+    <h6 class="text-muted mb-2" style="text-transform:uppercase;font-size:.75rem;letter-spacing:.06em">Ubicación y proveedor</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4"><label class="form-label">Proveedor</label>{{ form.supplier }}</div>
+      <div class="col-md-4"><label class="form-label">Bodega asignada</label>{{ form.warehouse }}</div>
+      <div class="col-md-4"><label class="form-label">Estado</label>{{ form.status }}</div>
+    </div>
+
+    <h6 class="text-muted mb-2" style="text-transform:uppercase;font-size:.75rem;letter-spacing:.06em">Información financiera</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><label class="form-label">Fecha compra</label>{{ form.purchase_date }}</div>
+      <div class="col-md-3"><label class="form-label">Fecha puesta en marcha</label>{{ form.start_use_date }}</div>
+      <div class="col-md-3"><label class="form-label">Vida útil (años)</label>{{ form.useful_life_years }}</div>
+      <div class="col-md-3"><label class="form-label">Valor compra ($)</label>{{ form.purchase_value }}</div>
+      <div class="col-md-3"><label class="form-label">Valor residual ($)</label>{{ form.residual_value }}</div>
+      <div class="col-md-3"><label class="form-label">Valor actual ($)</label>{{ form.current_value }}</div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Guardar activo</button>
+      <a href="{% url 'fixed_assets:list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+// Show/hide plate field based on asset_type requires_plate
+const typeSelect = document.getElementById('id_asset_type');
+const plateField = document.getElementById('plate-field');
+
+// Asset types requiring plate — populated from data (fallback: always show)
+const requiresPlate = {};
+{% for at in form.fields.asset_type.queryset %}
+requiresPlate["{{ at.pk }}"] = {{ at.requires_plate|yesno:"true,false" }};
+{% endfor %}
+
+function updatePlate() {
+  const val = typeSelect.value;
+  if (val && requiresPlate[val] === false) {
+    plateField.style.display = 'none';
+  } else {
+    plateField.style.display = '';
+  }
+}
+typeSelect.addEventListener('change', updatePlate);
+updatePlate();
+</script>
+{% endblock %}

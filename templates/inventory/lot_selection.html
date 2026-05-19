@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block page_header %}Lotes — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-7">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">🏷️</span><h5 class="mb-0">Selección de lotes</h5></div>
+  <div class="hint small mb-4">Filtra por estado, producto o fecha.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Estado</label>
+        <select name="status" class="form-select"><option value="">Todos</option><option value="AVAILABLE">Disponible</option><option value="BLOCKED">Bloqueado</option><option value="QUARANTINE">Cuarentena</option><option value="EXPIRED">Vencido</option></select></div>
+      <div class="col-md-6"><label class="form-label">Proveedor</label>
+        <select name="supplier" class="form-select"><option value="">Todos</option>{% for s in suppliers %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="col-12">
+        <div class="material-picker" id="picker_lot_sel_prod">
+  <label class="form-label">Material (opcional)</label>
+  <div class="input-group">
+    <input type="text" id="lot_sel_prod_search" class="form-control mat-search-input"
+           placeholder="Escribe código o nombre…" autocomplete="off"
+           data-field-id="lot_sel_prod" data-types="">
+    <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('lot_sel_prod')">✕</span>
+  </div>
+  <input type="hidden" name="product" id="lot_sel_prod_id">
+  <div id="lot_sel_prod_dropdown" class="mat-dropdown shadow-sm"
+       style="display:none;position:absolute;z-index:1050;background:#fff;
+              border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+              overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+</div>
+      </div>
+      <div class="col-md-6"><label class="form-label">Vence desde</label><input type="date" name="expiry_from" class="form-control"></div>
+      <div class="col-md-6"><label class="form-label">Vence hasta</label><input type="date" name="expiry_to" class="form-control"></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Ejecutar</button>
+      <a href="{% url 'inventory:lot_list' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

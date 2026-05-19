@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block page_header %}Gestión de Bodegas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Bodegas <span class="badge bg-secondary ms-2">{{ object_list|length }}</span></h5>
+  <a href="{% url 'warehouses:warehouse_create' %}" class="btn btn-primary btn-sm">+ Nueva bodega</a>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light">
+      <tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Almacenes</th><th>Estado</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+    {% for wh in object_list %}
+    <tr>
+      <td class="fw-semibold">{{ wh.code }}</td>
+      <td>{{ wh.name }}</td>
+      <td>
+        <span class="badge {% if wh.management_type == 'WMS' %}bg-primary{% else %}bg-secondary{% endif %}">
+          {{ wh.management_type }}
+        </span>
+        {% if wh.management_type == 'WMS' %}<span class="hint small ms-1">Ubicaciones detalladas</span>{% else %}<span class="hint small ms-1">Ubicación genérica</span>{% endif %}
+      </td>
+      <td>
+        <a href="{% url 'warehouses:warehouse_detail' wh.pk %}" class="text-decoration-none">
+          {{ wh.storage_count }} almacén{% if wh.storage_count != 1 %}es{% endif %}
+        </a>
+      </td>
+      <td>{% if wh.active %}<span class="badge bg-success">Activa</span>{% else %}<span class="badge bg-secondary">Inactiva</span>{% endif %}</td>
+      <td class="d-flex gap-1">
+        <a href="{% url 'warehouses:warehouse_detail' wh.pk %}" class="btn btn-outline-primary btn-sm">Ver estructura</a>
+        <a href="{% url 'warehouses:warehouse_update' wh.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-center text-muted py-4">
+      Sin bodegas. <a href="{% url 'warehouses:warehouse_create' %}">Crear primera bodega</a>
+    </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

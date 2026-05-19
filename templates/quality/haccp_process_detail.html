@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block page_header %}HACCP — {{ object.code }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-9">
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between mb-2">
+        <div><h5 class="mb-1">{{ object.code }} — {{ object.name }}</h5>
+        {% if object.description %}<div class="text-muted small">{{ object.description }}</div>{% endif %}</div>
+        <a href="{% url 'quality:haccp_update' object.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
+      </div>
+    </div>
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-2">Puntos Críticos de Control (PCC)</strong>
+      {% for ccp in object.ccps.all %}
+      <div class="border rounded p-3 mb-2">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <span class="fw-semibold">PCC {{ ccp.number }}</span> — {{ ccp.name }}
+            <span class="badge {% if ccp.hazard_type == 'B' %}bg-danger{% elif ccp.hazard_type == 'Q' %}bg-warning text-dark{% elif ccp.hazard_type == 'F' %}bg-info text-dark{% else %}bg-secondary{% endif %} ms-2">{{ ccp.get_hazard_type_display }}</span>
+          </div>
+          <div class="d-flex gap-1">
+            <a href="{% url 'quality:haccp_record_create' %}?ccp={{ ccp.pk }}" class="btn btn-outline-success btn-sm py-0">+ Registro</a>
+            <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete_ccp"><input type="hidden" name="ccp_id" value="{{ ccp.pk }}"><button class="btn btn-outline-danger btn-sm py-0" onclick="return confirm('¿Eliminar PCC?')">✕</button></form>
+          </div>
+        </div>
+        <div class="row g-2 mt-2 small text-muted">
+          <div class="col-md-4"><strong>Límite crítico:</strong> {{ ccp.critical_limit }}</div>
+          <div class="col-md-4"><strong>Frecuencia:</strong> {{ ccp.frequency }}</div>
+          <div class="col-md-4"><strong>Responsable:</strong> {{ ccp.responsible|default:"—" }}</div>
+        </div>
+        <div class="row g-2 mt-1 small text-muted">
+          <div class="col-md-6"><strong>Monitoreo:</strong> {{ ccp.monitoring_procedure|truncatechars:80 }}</div>
+          <div class="col-md-6"><strong>Acción correctiva:</strong> {{ ccp.corrective_action|truncatechars:80 }}</div>
+        </div>
+      </div>
+      {% empty %}<div class="text-muted small text-center py-3">Sin PCC definidos. Agrega abajo.</div>{% endfor %}
+
+      <details class="mt-3"><summary class="btn btn-outline-primary btn-sm">+ Agregar PCC</summary>
+      <div class="card-soft p-3 mt-2">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_ccp">
+          {% for field in ccp_form %}
+          <div class="mb-2"><label class="form-label small">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}</div>
+          {% endfor %}
+          <button class="btn btn-primary btn-sm">Guardar PCC</button>
+        </form>
+      </div></details>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Acciones</strong>
+      <div class="d-grid gap-2">
+        <a href="{% url 'quality:haccp_record_create' %}" class="btn btn-success btn-sm">📝 Nuevo registro HACCP</a>
+        <a href="{% url 'quality:haccp_records' %}?process={{ object.pk }}" class="btn btn-outline-primary btn-sm">Ver registros del proceso</a>
+        <a href="{% url 'quality:haccp_list' %}" class="btn btn-outline-secondary btn-sm">← Lista procesos</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block page_header %}Registros HACCP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Registros de monitoreo HACCP</h5>
+  <a href="{% url 'quality:haccp_record_create' %}" class="btn btn-primary btn-sm">+ Nuevo registro</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-3">
+      <select name="process" class="form-select form-select-sm">
+        <option value="">Todos los procesos</option>
+        {% for p in processes %}<option value="{{ p.pk }}" {% if p.pk|stringformat:"s" == process %}selected{% endif %}>{{ p.code }} — {{ p.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">Todos los estados</option>
+        {% for v,l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Fecha/Hora</th><th>Proceso</th><th>PCC</th><th>Valor medido</th><th>Estado</th><th>Operador</th><th>Lote</th><th>Adjunto</th></tr></thead>
+    <tbody>
+    {% for r in object_list %}
+    <tr class="{% if r.status == 'FAIL' %}table-danger{% elif r.status == 'WARN' %}table-warning{% elif r.status == 'CA' %}table-info{% endif %}">
+      <td class="small">{{ r.record_date|date:"d/m/Y H:i" }}</td>
+      <td class="small">{{ r.ccp.process.code }}</td>
+      <td class="small">PCC {{ r.ccp.number }} — {{ r.ccp.name|truncatechars:25 }}</td>
+      <td class="fw-semibold">{{ r.measured_value }}</td>
+      <td><span class="badge {% if r.status == 'OK' %}bg-success{% elif r.status == 'FAIL' %}bg-danger{% elif r.status == 'WARN' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+      <td class="small">{{ r.operator|default:"—" }}</td>
+      <td class="small"><code>{{ r.lot.lot_number|default:"—" }}</code></td>
+      <td>{% if r.attachment %}<a href="{{ r.attachment.url }}" target="_blank">📎</a>{% else %}—{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">Sin registros HACCP.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

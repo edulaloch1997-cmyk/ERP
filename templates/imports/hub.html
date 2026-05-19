@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block page_header %}Cargas Masivas{% endblock %}
+{% block content %}
+<div class="alert alert-warning mb-3">
+  <strong>Solo superusuarios.</strong> Las cargas masivas usan <em>update_or_create</em> — no duplica si el código ya existe.
+  Sigue el orden de carga indicado en cada sección.
+</div>
+
+<h6 class="nav-section-lbl">📦 Catálogo</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Unidades medida" url="imports:units" file="plantilla_unidades.xlsx" note="Cargar primero" %}
+  {% include 'imports/_card.html' with title="Categorías" url="imports:categories" file="plantilla_categorias.xlsx" note="Antes de productos" %}
+  {% include 'imports/_card.html' with title="Proveedores" url="imports:suppliers" file="plantilla_proveedores.xlsx" note="" %}
+  {% include 'imports/_card.html' with title="Productos" url="imports:products" file="plantilla_productos.xlsx" note="Requiere unidad y categoría" %}
+</div>
+
+<h6 class="nav-section-lbl">🏢 Bodegas y ubicaciones</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Bodegas" url="imports:warehouses" file="plantilla_bodegas.xlsx" note="Primero" %}
+  {% include 'imports/_card.html' with title="Almacenes" url="imports:storages" file="plantilla_almacenes.xlsx" note="Requiere bodega" %}
+  {% include 'imports/_card.html' with title="Ubicaciones" url="imports:locations" file="plantilla_ubicaciones.xlsx" note="Requiere almacén" %}
+</div>
+
+<h6 class="nav-section-lbl">🔧 Activo fijo</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Tipos de activo" url="imports:asset_types" file="plantilla_tipos_activo.xlsx" note="Primero" %}
+  {% include 'imports/_card.html' with title="Activos fijos" url="imports:assets" file="plantilla_activos_fijos.xlsx" note="Requiere tipo" %}
+</div>
+
+<h6 class="nav-section-lbl">📦 Inventario</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Lotes" url="imports:lots" file="plantilla_lotes.xlsx" note="Requiere producto" %}
+  {% include 'imports/_card.html' with title="Registros calidad" url="imports:quality" file="plantilla_registros_calidad.xlsx" note="Requiere lote" %}
+</div>
+
+<h6 class="nav-section-lbl">🔩 Mantención</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Planes mantención" url="imports:maint_plans" file="plantilla_planes_mantencion.xlsx" note="Requiere activo fijo" %}
+  {% include 'imports/_card.html' with title="Órdenes de trabajo" url="imports:work_orders" file="plantilla_ordenes_trabajo.xlsx" note="Requiere activo fijo" %}
+</div>
+
+<h6 class="nav-section-lbl">🧾 Ventas y recetas</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Clientes" url="imports:customers" file="plantilla_clientes.xlsx" note="" %}
+  {% include 'imports/_card.html' with title="Recetas" url="imports:recipes" file="plantilla_recetas.xlsx" note="Requiere producto" %}
+</div>
+
+<h6 class="nav-section-lbl">👤 Usuarios</h6>
+<div class="row g-2 mb-3">
+  {% include 'imports/_card.html' with title="Usuarios" url="imports:users" file="plantilla_usuarios.xlsx" note="No resetea contraseñas existentes" %}
+</div>
+
+<div class="card-soft p-3 mt-3">
+  <strong>Orden de carga recomendado:</strong>
+  <ol class="mb-0 mt-2 small text-muted">
+    <li>Unidades → Categorías → Proveedores → Productos</li>
+    <li>Bodegas → Almacenes → Ubicaciones</li>
+    <li>Tipos de activo → Activos fijos</li>
+    <li>Lotes → Registros de calidad</li>
+    <li>Planes mantención → Órdenes trabajo</li>
+    <li>Clientes / Recetas / Usuarios (cualquier orden)</li>
+  </ol>
+</div>
+{% endblock %}

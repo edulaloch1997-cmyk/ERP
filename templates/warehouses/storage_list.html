@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block page_header %}Almacenes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Almacenes</h5>
+  <a href="{% url 'warehouses:storage_create' %}" class="btn btn-primary btn-sm">+ Nuevo almacén</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-4">
+      <select name="warehouse" class="form-select form-select-sm">
+        <option value="">Todas las bodegas</option>
+        {% for wh in warehouses %}<option value="{{ wh.pk }}" {% if wh.pk|stringformat:"s" == warehouse_id %}selected{% endif %}>{{ wh.code }} — {{ wh.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light"><tr><th>Bodega</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>Ubicaciones</th><th>Activo</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for st in object_list %}
+    <tr>
+      <td><a href="{% url 'warehouses:warehouse_detail' st.warehouse_id %}">{{ st.warehouse.code }}</a></td>
+      <td class="fw-semibold">{{ st.code }}</td>
+      <td>{{ st.name }}</td>
+      <td class="small">
+        {% if st.is_reception %}📥{% endif %}
+        {% if st.is_production %}⚙️{% endif %}
+        {% if st.is_dispatch %}📤{% endif %}
+        {% if st.is_quarantine %}🔒{% endif %}
+        {% if not st.is_reception and not st.is_production and not st.is_dispatch and not st.is_quarantine %}General{% endif %}
+      </td>
+      <td>
+        <a href="{% url 'warehouses:location_list' %}?storage={{ st.pk }}" class="text-decoration-none">
+          {{ st.loc_count }}
+        </a>
+      </td>
+      <td>{% if st.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+      <td class="d-flex gap-1">
+        <a href="{% url 'warehouses:location_create' %}?storage={{ st.pk }}" class="btn btn-outline-primary btn-sm py-0">+ Ubicación</a>
+        <a href="{% url 'warehouses:storage_update' st.pk %}" class="btn btn-outline-secondary btn-sm py-0">Editar</a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-center text-muted py-4">Sin almacenes.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

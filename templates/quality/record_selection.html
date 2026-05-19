@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block page_header %}Registros de Calidad — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-7">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">✅</span><h5 class="mb-0">Selección de registros de calidad</h5></div>
+  <div class="hint small mb-4">Filtra por material, estado o rango de fechas.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="material-picker" id="picker_qrec_prod">
+  <label class="form-label">Material (opcional)</label>
+  <div class="input-group">
+    <input type="text" id="qrec_prod_search" class="form-control mat-search-input"
+           placeholder="Escribe código o nombre…" autocomplete="off"
+           data-field-id="qrec_prod" data-types="">
+    <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('qrec_prod')">✕</span>
+  </div>
+  <input type="hidden" name="product" id="qrec_prod_id">
+  <div id="qrec_prod_dropdown" class="mat-dropdown shadow-sm"
+       style="display:none;position:absolute;z-index:1050;background:#fff;
+              border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+              overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+</div>
+      </div>
+      <div class="col-md-6"><label class="form-label">Estado</label>
+        <select name="status" class="form-select"><option value="">Todos</option><option value="REL">Liberado</option><option value="BLK">Bloqueado</option><option value="QTN">Cuarentena</option><option value="REJ">Rechazado</option></select></div>
+      <div class="col-md-3"><label class="form-label">Desde</label><input type="date" name="date_from" class="form-control"></div>
+      <div class="col-md-3"><label class="form-label">Hasta</label><input type="date" name="date_to" class="form-control" value="{{ today }}"></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Ejecutar</button>
+      <a href="{% url 'quality:record-list' %}" class="btn btn-outline-secondary">Limpiar</a>
+      <a href="{% url 'quality:record-create' %}" class="btn btn-outline-primary ms-auto">+ Nuevo registro</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

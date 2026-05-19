@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:760px">
+  <h5 class="mb-3">{% if object %}Editar: {{ object.username }}{% else %}Nuevo usuario{% endif %}</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="section-divider mb-2">Datos personales</div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label">Usuario *</label>{{ form.username }}{% if form.username.errors %}<div class="text-danger small">{{ form.username.errors }}</div>{% endif %}</div>
+      <div class="col-md-4"><label class="form-label">Nombre</label>{{ form.first_name }}</div>
+      <div class="col-md-4"><label class="form-label">Apellido</label>{{ form.last_name }}</div>
+      <div class="col-md-4"><label class="form-label">Email</label>{{ form.email }}</div>
+      <div class="col-md-4"><label class="form-label">Código empleado</label>{{ form.employee_code }}</div>
+      <div class="col-md-4"><label class="form-label">Contraseña</label>{{ form.password1 }}{% if form.password1.errors %}<div class="text-danger small">{{ form.password1.errors }}</div>{% endif %}</div>
+      {% if form.password2 %}<div class="col-md-4"><label class="form-label">Confirmar contraseña</label>{{ form.password2 }}</div>{% endif %}
+    </div>
+
+    <div class="section-divider mb-2">Roles y permisos</div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3 d-flex align-items-center gap-2">
+        {{ form.is_active }}<label class="form-check-label">Activo</label>
+      </div>
+      <div class="col-md-3 d-flex align-items-center gap-2">
+        {{ form.is_staff }}<label class="form-check-label">Staff (admin UI)</label>
+      </div>
+      <div class="col-md-3 d-flex align-items-center gap-2">
+        {{ form.is_quality_validator }}<label class="form-check-label">Validador calidad</label>
+      </div>
+      <div class="col-md-3 d-flex align-items-center gap-2">
+        {{ form.can_change_posting_date }}<label class="form-check-label">Cambiar fecha contable</label>
+      </div>
+    </div>
+
+    <div class="section-divider mb-2">Módulos habilitados <span class="hint small">(vacío = todos)</span></div>
+    <div class="row g-2 mb-3">
+      {% for value, label in module_choices %}
+      <div class="col-md-4">
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="allowed_modules"
+                 value="{{ value }}" id="mod_{{ value }}"
+                 {% if value in selected_modules %}checked{% endif %}>
+          <label class="form-check-label small" for="mod_{{ value }}">{{ label }}</label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="section-divider mb-2">Bodegas permitidas <span class="hint small">(vacío = todas)</span></div>
+    <div class="row g-2 mb-3">
+      {% for wh in warehouses %}
+      <div class="col-md-4">
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="allowed_warehouses"
+                 value="{{ wh.pk }}" id="wh_{{ wh.pk }}"
+                 {% if wh in object.allowed_warehouses.all %}checked{% endif %}>
+          <label class="form-check-label small" for="wh_{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-primary">Guardar</button>
+      <a href="{% url 'users:user_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block page_header %}Calidad — {{ object.lot }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+
+    {# Cabecera #}
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="mb-1">{{ object.lot.product.internal_code }} — {{ object.lot.product.name }}</h5>
+          <div class="text-muted small">Lote: <code>{{ object.lot.lot_number }}</code> · Vencimiento: {{ object.lot.expiry_date }} · Inspección: {{ object.inspection_date }}</div>
+        </div>
+        <span class="badge fs-6
+          {% if object.status == 'REL' %}bg-success
+          {% elif object.status == 'REJ' %}bg-danger
+          {% elif object.status == 'BLK' %}bg-warning text-dark
+          {% else %}bg-info text-dark{% endif %}">
+          {{ object.get_status_display }}
+        </span>
+      </div>
+      {% if object.result %}<div class="mb-1"><div class="hint">Resultado</div><div class="fw-semibold">{{ object.result }}</div></div>{% endif %}
+      {% if object.observations %}<div><div class="hint">Observaciones</div><div>{{ object.observations|linebreaksbr }}</div></div>{% endif %}
+    </div>
+
+    {# Puntos de control #}
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-3">Puntos de Control</strong>
+      {% if points %}
+      <table class="table table-sm mb-3">
+        <thead><tr><th>Punto</th><th>Fecha</th><th>Resultado</th><th>Observaciones</th><th></th></tr></thead>
+        <tbody>
+        {% for p in points %}
+        <tr>
+          <td class="fw-semibold">{{ p.name }}</td>
+          <td>{{ p.execution_date }}</td>
+          <td>{{ p.result|default:"—" }}</td>
+          <td class="small text-muted">{{ p.observations|truncatechars:60|default:"—" }}</td>
+          <td>
+            <form method="post" class="d-inline">{% csrf_token %}
+              <input type="hidden" name="action" value="delete_point">
+              <input type="hidden" name="point_id" value="{{ p.pk }}">
+              <button class="btn btn-outline-danger btn-sm py-0" onclick="return confirm('¿Eliminar punto?')">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="add_point">
+        {% if point_form.non_field_errors %}<div class="alert alert-danger small">{{ point_form.non_field_errors }}</div>{% endif %}
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label small">Punto de control *</label>{{ point_form.name }}</div>
+          <div class="col-md-2"><label class="form-label small">Fecha</label>{{ point_form.execution_date }}</div>
+          <div class="col-md-3"><label class="form-label small">Resultado</label>{{ point_form.result }}</div>
+          <div class="col-md-3"><label class="form-label small">Observaciones</label>{{ point_form.observations }}</div>
+          <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">+</button></div>
+        </div>
+      </form>
+    </div>
+
+    {# Adjuntos #}
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Documentos adjuntos (certificados, análisis…)</strong>
+      {% if attachments %}
+      <table class="table table-sm mb-3">
+        <thead><tr><th>Nombre</th><th>Archivo</th><th>Fecha</th><th></th></tr></thead>
+        <tbody>
+        {% for att in attachments %}
+        <tr>
+          <td>{{ att.name }}</td>
+          <td><a href="{{ att.file.url }}" target="_blank">📎 Ver</a></td>
+          <td class="small text-muted">{{ att.uploaded_at|date:"d/m/Y" }}</td>
+          <td>
+            <form method="post" class="d-inline">{% csrf_token %}
+              <input type="hidden" name="action" value="delete_attachment">
+              <input type="hidden" name="att_id" value="{{ att.pk }}">
+              <button class="btn btn-outline-danger btn-sm py-0" onclick="return confirm('¿Eliminar?')">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}<input type="hidden" name="action" value="upload_file">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-5"><label class="form-label small">Nombre</label>{{ attach_form.name }}</div>
+          <div class="col-md-5"><label class="form-label small">Archivo</label>{{ attach_form.file }}</div>
+          <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100">Subir</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-3">Cambiar estado</strong>
+      <div class="d-grid gap-2">
+        {% for v,l in object.STATUS_CHOICES %}
+        {% if v != object.status %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="change_status">
+          <input type="hidden" name="new_status" value="{{ v }}">
+          <button class="btn btn-sm w-100
+            {% if v == 'REL' %}btn-outline-success
+            {% elif v == 'REJ' %}btn-outline-danger
+            {% elif v == 'BLK' %}btn-outline-warning
+            {% else %}btn-outline-info{% endif %}">
+            → {{ l }}
+          </button>
+        </form>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Acciones</strong>
+      <div class="d-grid gap-2">
+        <a href="{% url 'quality:record-update' object.pk %}" class="btn btn-outline-secondary btn-sm">✏️ Editar registro</a>
+        <a href="{% url 'quality:record-list' %}" class="btn btn-outline-primary btn-sm">↩ Volver a lista</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+<script>
+(function() {
+  const SEARCH_URL = '/catalog/search/';
+  let timers = {};
+
+  function debounce(fn, ms, key) {
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(fn, ms);
+  }
+
+  function showDropdown(fieldId, results) {
+    const dd = document.getElementById(fieldId + '_dropdown');
+    if (!dd) return;
+    if (!results.length) {
+      dd.innerHTML = '<div class="p-2 text-muted">Sin resultados</div>';
+    } else {
+      dd.innerHTML = results.map(r =>
+        `<div class="mat-option px-3 py-2 border-bottom"
+              style="cursor:pointer"
+              data-id="${r.id}" data-code="${r.code}"
+              data-name="${r.name}" data-unit="${r.unit}" data-type="${r.type}"
+              data-field="${fieldId}"
+              onmouseover="this.style.background='#f0f6ff'"
+              onmouseout="this.style.background=''"
+              onclick="selectMaterial(this)">
+          <code style="font-size:.75rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">${r.code}</code>
+          <span class="ms-1">${r.name}</span>
+          <span class="float-end text-muted" style="font-size:.72rem">${r.type} · ${r.unit}</span>
+        </div>`
+      ).join('');
+    }
+    dd.style.display = 'block';
+  }
+
+  function selectMaterial(el) {
+    const fid = el.dataset.field;
+    const inp = document.getElementById(fid + '_search');
+    const hid = document.getElementById(fid + '_id');
+    const lbl = document.getElementById(fid + '_label');
+    const badge = document.getElementById(fid + '_badge');
+    const dd  = document.getElementById(fid + '_dropdown');
+    if (inp) inp.value = el.dataset.code + ' — ' + el.dataset.name;
+    if (hid) {
+      hid.value = el.dataset.id;
+      // Dispatch change event so dependent cascades can react
+      hid.dispatchEvent(new CustomEvent('materialSelected', {
+        bubbles: true,
+        detail: {
+          id: el.dataset.id, code: el.dataset.code,
+          name: el.dataset.name, unit: el.dataset.unit,
+          type: el.dataset.type, fieldId: fid
+        }
+      }));
+    }
+    if (lbl) lbl.textContent = el.dataset.code + ' · ' + el.dataset.unit;
+    if (badge) badge.style.display = 'block';
+    if (dd) dd.style.display = 'none';
+  }
+  window.selectMaterial = selectMaterial;
+
+  function clearPicker(fid) {
+    const inp = document.getElementById(fid + '_search');
+    const hid = document.getElementById(fid + '_id');
+    const badge = document.getElementById(fid + '_badge');
+    const dd  = document.getElementById(fid + '_dropdown');
+    if (inp) inp.value = '';
+    if (hid) { hid.value = ''; hid.dispatchEvent(new CustomEvent('materialSelected', {bubbles:true, detail:{id:'',fieldId:fid}})); }
+    if (badge) badge.style.display = 'none';
+    if (dd) dd.style.display = 'none';
+  }
+  window.clearPicker = clearPicker;
+
+  // Wire up all existing pickers via event delegation
+  document.addEventListener('input', function(e) {
+    if (!e.target.classList.contains('mat-search-input')) return;
+    const inp   = e.target;
+    const fid   = inp.dataset.fieldId;
+    const types = inp.dataset.types || '';
+    const q     = inp.value.trim();
+    if (q.length < 1) {
+      const dd = document.getElementById(fid + '_dropdown');
+      if (dd) dd.style.display = 'none';
+      return;
+    }
+    debounce(() => {
+      let url = SEARCH_URL + '?q=' + encodeURIComponent(q) + '&limit=15';
+      if (types) url += '&types=' + encodeURIComponent(types);
+      fetch(url)
+        .then(r => r.json())
+        .then(d => showDropdown(fid, d.results || []))
+        .catch(() => {});
+    }, 200, fid);
+  });
+
+  // Close dropdowns on outside click
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.material-picker')) {
+      document.querySelectorAll('.mat-dropdown').forEach(d => d.style.display = 'none');
+    }
+  });
+})();
+</script>

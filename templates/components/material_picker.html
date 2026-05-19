@@ -1,0 +1,29 @@
+{#
+  Material Picker Widget — include with:
+    {% include 'components/material_picker.html' with field_id="mat_1" field_name="product_1" label="Material" types="MP,IN,PT" required=True %}
+
+  After selection emits custom event: materialSelected(detail={id, code, name, unit, type})
+  on the input element with id=field_id+"_id"
+#}
+<div class="material-picker" id="picker_{{ field_id }}">
+  <label class="form-label">{{ label|default:"Material" }}{% if required %} *{% endif %}</label>
+  <div class="input-group input-group-sm">
+    <input type="text"
+           id="{{ field_id }}_search"
+           class="form-control mat-search-input"
+           placeholder="Escribe código o nombre…"
+           autocomplete="off"
+           data-field-id="{{ field_id }}"
+           data-types="{{ types|default:'' }}">
+    <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('{{ field_id }}')">✕</span>
+  </div>
+  <input type="hidden" name="{{ field_name }}" id="{{ field_id }}_id">
+  <div id="{{ field_id }}_dropdown"
+       class="mat-dropdown shadow-sm"
+       style="display:none;position:absolute;z-index:1050;background:#fff;
+              border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+              overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+  <div id="{{ field_id }}_badge" class="mt-1" style="display:none">
+    <span class="badge bg-light text-dark border" style="font-size:.78rem" id="{{ field_id }}_label"></span>
+  </div>
+</div>

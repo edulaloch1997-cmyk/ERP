@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar almacén{% else %}Nuevo almacén{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:600px">
+  <h5 class="mb-3">{% if object %}Editar {{ object.code }}{% else %}Nuevo almacén{% endif %}</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label fw-semibold">Bodega *</label>
+        {{ form.warehouse }}{% if form.warehouse.errors %}<div class="text-danger small">{{ form.warehouse.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Código *</label>
+        {{ form.code }}{% if form.code.errors %}<div class="text-danger small">{{ form.code.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-8">
+        <label class="form-label fw-semibold">Nombre *</label>
+        {{ form.name }}
+      </div>
+    </div>
+
+    <div class="mt-3 mb-2 fw-semibold small">Tipo de almacén</div>
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <div class="form-check border rounded p-2 h-100">
+          {{ form.is_reception }}<label class="form-check-label ms-1 small">Recepción</label>
+          <div class="hint" style="font-size:.72rem">Entradas de mercancía</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="form-check border rounded p-2 h-100">
+          {{ form.is_production }}<label class="form-check-label ms-1 small">Producción</label>
+          <div class="hint" style="font-size:.72rem">Insumos en proceso</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="form-check border rounded p-2 h-100">
+          {{ form.is_dispatch }}<label class="form-check-label ms-1 small">Despacho</label>
+          <div class="hint" style="font-size:.72rem">Salida de mercancía</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="form-check border rounded p-2 h-100">
+          {{ form.is_quarantine }}<label class="form-check-label ms-1 small">Cuarentena</label>
+          <div class="hint" style="font-size:.72rem">Stock bloqueado</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-3">
+      <div class="form-check">{{ form.active }}<label class="form-check-label ms-2">Activo</label></div>
+    </div>
+
+    {% if form.auto_create_generic_location %}
+    <div class="mt-3">
+      <div class="form-check p-3 border rounded bg-light">
+        {{ form.auto_create_generic_location }}
+        <label class="form-check-label ms-2 fw-semibold">{{ form.auto_create_generic_location.label }}</label>
+        <div class="hint small mt-1">{{ form.auto_create_generic_location.help_text }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">Guardar almacén</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

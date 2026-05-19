@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block page_header %}Tipos de Activo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Tipos de activo <span class="badge bg-secondary ms-2">{{ object_list|length }}</span></h5>
+  <a href="{% url 'catalog:assettype_create' %}" class="btn btn-primary btn-sm">+ Nuevo tipo</a>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light"><tr><th>Código</th><th>Nombre</th><th>Requiere patente</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for o in object_list %}
+    <tr>
+      <td class="fw-semibold"><code>{{ o.code }}</code></td>
+      <td>{{ o.name }}</td>
+      <td>{% if o.requires_plate %}<span class="badge bg-warning text-dark">Sí</span>{% else %}No{% endif %}</td>
+      <td><a href="{% url 'catalog:assettype_update' o.pk %}" class="btn btn-outline-secondary btn-sm py-0">Editar</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="text-center text-muted py-4">Sin tipos de activo.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

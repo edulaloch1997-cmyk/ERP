@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block page_header %}Nuevo Registro HACCP<script>
+document.getElementById('hq_product_id').addEventListener('materialSelected', function(e) {
+  const productId = e.detail.id;
+  const lotSel = document.getElementById('id_lot');
+  if (!lotSel || !productId) return;
+  fetch(`/inventory/migo/lots2/?product=${productId}&nature=IN`)
+    .then(r => r.json())
+    .then(d => {
+      const ids = new Set((d.lots || []).map(l => String(l.id)));
+      Array.from(lotSel.options).forEach(o => {
+        o.style.display = (!o.value || ids.has(o.value)) ? '' : 'none';
+      });
+    });
+});
+</script>
+{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:750px">
+  <h5 class="mb-1">Registrar monitoreo HACCP</h5>
+  <div class="hint small mb-3">Registra el valor medido en el punto de control. Si el valor supera el límite crítico, selecciona "Fuera de límite" y describe la acción correctiva.</div>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">PCC *</label>{{ form.ccp }}{% if form.ccp.errors %}<div class="text-danger small">{{ form.ccp.errors }}</div>{% endif %}</div>
+      <div class="col-md-3"><label class="form-label">Fecha y hora *</label>{{ form.record_date }}</div>
+      <div class="col-md-3"><label class="form-label">Operador</label>{{ form.operator }}</div>
+      <div class="col-md-4"><label class="form-label">Valor medido *</label>{{ form.measured_value }}<div class="hint small">Ej: 72.3°C, pH 4.1, 0.02 ppm</div></div>
+      <div class="col-md-4"><label class="form-label">Estado *</label>{{ form.status }}</div>
+      <div class="col-md-4">
+        <div class="material-picker" id="picker_hq_product">
+  <label class="form-label">Material (filtra lote)</label>
+  <div class="input-group input-group-sm">
+    <input type="text" id="hq_product_search" class="form-control mat-search-input"
+           placeholder="Escribe código o nombre…" autocomplete="off"
+           data-field-id="hq_product" data-types="">
+    <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('hq_product')">✕</span>
+  </div>
+  <input type="hidden" name="_hq_product_display" id="hq_product_id">
+  <div id="hq_product_dropdown" class="mat-dropdown shadow-sm"
+       style="display:none;position:absolute;z-index:1050;background:#fff;
+              border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+              overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+  <div id="hq_product_badge" class="mt-1" style="display:none">
+    <span class="badge bg-light text-dark border" style="font-size:.78rem" id="hq_product_label"></span>
+  </div>
+</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Lote relacionado</label>
+        <select name="lot" id="id_lot" class="form-select form-select-sm">
+  <option value="">— Seleccionar material primero —</option>
+</select>
+        <div class="hint small">Selecciona material para filtrar</div>
+      </div>
+      <div class="col-12"><label class="form-label">Acción correctiva tomada</label>{{ form.corrective_action_taken }}<div class="hint small">Obligatorio si el estado es "Fuera de límite" o "Acción correctiva"</div></div>
+      <div class="col-md-6"><label class="form-label">Adjunto (foto, informe)</label>{{ form.attachment }}</div>
+      <div class="col-12"><label class="form-label">Notas adicionales</label>{{ form.notes }}</div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">Guardar registro</button>
+      <a href="{% url 'quality:haccp_records' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

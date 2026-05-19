@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block page_header %}MB52 — Selección inicial{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:600px">
+  <h5 class="mb-1">MB52 — Stock en Almacén</h5>
+  <div class="hint small mb-4">Especifica al menos un criterio de selección, luego haz clic en Ejecutar.</div>
+  <form method="get" action="">
+    <input type="hidden" name="run" value="1">
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Bodega</label>
+      <select name="warehouse" class="form-select">
+        <option value="">Todas las bodegas</option>
+        {% for wh in warehouses %}
+        <option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Material</label>
+      <input type="text" name="material" class="form-control" placeholder="Código o descripción…">
+      <div class="hint small mt-1">Búsqueda parcial en código y nombre</div>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary px-4">▶ Ejecutar</button>
+      <a href="/reportes/stock/?run=1" class="btn btn-outline-secondary">Ver todo el stock</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

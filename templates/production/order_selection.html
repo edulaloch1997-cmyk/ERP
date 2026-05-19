@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block page_header %}COOISPI — Órdenes de Producción — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-8">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">⚙️</span><h5 class="mb-0">COOISPI — Selección de órdenes de producción</h5></div>
+  <div class="hint small mb-4">Filtra por producto, estado o período.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-md-12">
+        <div class="material-picker" id="picker_op_product">
+  <label class="form-label">Producto terminado (opcional)</label>
+  <div class="input-group">
+    <input type="text" id="op_product_search" class="form-control mat-search-input"
+           placeholder="Escribe código o nombre…" autocomplete="off"
+           data-field-id="op_product" data-types="PT,FERT,HALB,SF">
+    <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('op_product')">✕</span>
+  </div>
+  <input type="hidden" name="product" id="op_product_id">
+  <div id="op_product_dropdown" class="mat-dropdown shadow-sm"
+       style="display:none;position:absolute;z-index:1050;background:#fff;
+              border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+              overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+</div>
+      </div>
+      <div class="col-md-4"><label class="form-label">Estado</label>
+        <select name="status" class="form-select"><option value="">Todos</option><option value="DRAFT">Borrador</option><option value="RELEASED">Liberada</option><option value="PARTIAL">En proceso</option><option value="CONFIRMED">Confirmada</option><option value="CLOSED">Cerrada</option><option value="CANCELLED">Cancelada</option></select></div>
+      <div class="col-md-4"><label class="form-label">Desde</label><input type="date" name="date_from" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label">Hasta</label><input type="date" name="date_to" class="form-control" value="{{ today }}"></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Ejecutar</button>
+      <a href="{% url 'production:order_list' %}" class="btn btn-outline-secondary">Limpiar</a>
+      <a href="{% url 'production:order_create' %}" class="btn btn-outline-primary ms-auto">+ Nueva OP</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

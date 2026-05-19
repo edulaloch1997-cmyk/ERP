@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar Registro{% else %}Nuevo Registro de Calidad{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:750px">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">{% if object %}Editar registro{% else %}Nuevo registro de calidad{% endif %}</h5>
+    <a href="{% url 'quality:record-list' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+
+      {# 1. Material picker #}
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Material *</label>
+        <div class="input-group input-group-sm">
+          <input type="text" id="qr_prod_search" class="form-control mat-search-input"
+                 placeholder="Código o nombre…" autocomplete="off"
+                 data-field-id="qr_prod" data-types="">
+          <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('qr_prod')">✕</span>
+        </div>
+        <input type="hidden" id="qr_prod_id">
+        <div id="qr_prod_dropdown" class="mat-dropdown shadow-sm"
+             style="display:none;position:absolute;z-index:1050;background:#fff;
+                    border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+                    overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+        <div class="hint small mt-1">Selecciona para filtrar lotes disponibles.</div>
+      </div>
+
+      {# 2. Lote — cargado por AJAX #}
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Lote *</label>
+        <select name="lot" id="qr_lot" class="form-select form-select-sm">
+          <option value="">— Selecciona material primero —</option>
+          {% if form.instance.lot_id %}
+          <option value="{{ form.instance.lot_id }}" selected>{{ form.instance.lot }}</option>
+          {% endif %}
+        </select>
+        {% if form.lot.errors %}<div class="text-danger small">{{ form.lot.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Fecha inspección *</label>
+        {{ form.inspection_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Estado *</label>
+        {{ form.status }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Resultado</label>
+        {{ form.result }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Observaciones</label>
+        {{ form.observations }}
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button class="btn btn-primary">Guardar registro</button>
+      <a href="{% url 'quality:record-list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+async function qrLoadLots(productId) {
+  const lotSel = document.getElementById('qr_lot');
+  if (!productId) {
+    lotSel.innerHTML = '<option value="">— Selecciona material primero —</option>';
+    return;
+  }
+  lotSel.innerHTML = '<option value="">— Cargando… —</option>';
+  // Try to get lots with any status (IN = show all, not just available)
+  let d = await fetch(`/inventory/migo/lots2/?product=${productId}&nature=IN`).then(r=>r.json());
+  if (!d.lots || d.lots.length === 0) {
+    lotSel.innerHTML = '<option value="">— Sin lotes para este material —</option>';
+    return;
+  }
+  lotSel.innerHTML = '<option value="">— Seleccionar lote —</option>';
+  (d.lots||[]).forEach(l => {
+    const label = `${l.lot_number} | Venc: ${l.expiry}`;
+    lotSel.add(new Option(label, l.id));
+  });
+  if (d.lots.length === 1) lotSel.value = d.lots[0].id;
+}
+
+document.getElementById('qr_prod_id').addEventListener('materialSelected', function(e) {
+  qrLoadLots(e.detail.id || '');
+});
+</script>
+{% endblock %}

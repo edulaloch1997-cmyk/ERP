@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block page_header %}Empleados{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="hint small">{{ employees|length }} empleado{% if employees|length != 1 %}s{% endif %} encontrado{% if employees|length != 1 %}s{% endif %}</div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'personnel:employee_list' %}" class="btn btn-outline-secondary btn-sm">🔍 Nueva búsqueda</a>
+    <a href="{% url 'personnel:employee_create' %}" class="btn btn-primary btn-sm">+ Nuevo empleado</a>
+  </div>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light">
+      <tr><th>Código</th><th>Apellidos, Nombres</th><th>RUT</th><th>Cargo</th><th>Bodega</th><th>Contrato</th><th>Estado</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for emp in employees %}
+    <tr>
+      <td><code>{{ emp.employee_code }}</code></td>
+      <td class="fw-semibold">{{ emp.last_name }}, {{ emp.first_name }}</td>
+      <td>{{ emp.tax_id }}</td>
+      <td class="text-muted small">{{ emp.position|default:"—" }}</td>
+      <td>{% if emp.warehouse %}<span class="badge bg-secondary">{{ emp.warehouse.code }}</span>{% else %}—{% endif %}</td>
+      <td class="small">{{ emp.get_contract_type_display }}</td>
+      <td>
+        <span class="badge {% if emp.status == 'ACTIVE' %}bg-success{% elif emp.status == 'TERMINATED' %}bg-danger{% elif emp.status == 'LEAVE' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+          {{ emp.get_status_display }}
+        </span>
+      </td>
+      <td><a href="{% url 'personnel:employee_detail' emp.pk %}" class="btn btn-outline-secondary btn-sm py-0">Ver</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="text-center text-muted py-4">Sin resultados.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

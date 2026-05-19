@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block page_header %}{{ form_type.name }}<script>
+function filterEmployees() {
+  const whSel  = document.querySelector('[name=warehouse]');
+  const empSel = document.getElementById('qf_employee');
+  if (!whSel || !empSel) return;
+  const whId = whSel.value;
+  Array.from(empSel.options).forEach(opt => {
+    if (!opt.value) return; // keep empty option
+    opt.style.display = (!whId || opt.dataset.wh === whId || opt.dataset.wh === '') ? '' : 'none';
+  });
+}
+document.querySelector('[name=warehouse]')?.addEventListener('change', filterEmployees);
+</script>
+{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:700px">
+  <h5 class="mb-1">{{ form_type.name }}</h5>
+  <div class="hint small mb-3">{{ form_type.get_category_display }} · {{ form_type.get_frequency_display }}{% if form_type.description %} · {{ form_type.description }}{% endif %}</div>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><label class="form-label fw-semibold">Fecha *</label>
+        <input type="date" name="record_date" class="form-control" value="{{ today }}" required></div>
+      <div class="col-md-3"><label class="form-label">Hora</label>
+        <input type="time" name="record_time" class="form-control" value="{{ now_time }}"></div>
+      <div class="col-md-3"><label class="form-label">Turno</label>
+        <input type="text" name="shift" class="form-control" placeholder="Mañana / Tarde…"></div>
+      <div class="col-md-3"><label class="form-label">Bodega / Centro</label>
+        <select name="warehouse" class="form-select">
+          <option value="">— Seleccionar (opcional) —</option>
+          {% for wh in warehouses %}
+          <option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if form_type.requires_employee %}
+      <div class="col-md-6"><label class="form-label">Empleado inspeccionado *</label>
+        <select name="employee" id="qf_employee" class="form-select">
+          <option value="">— Seleccionar empleado —</option>
+          {% for emp in employees %}
+          <option value="{{ emp.pk }}" data-wh="{{ emp.warehouse_id }}">
+            {{ emp.employee_code }} — {{ emp.full_name }}
+            {% if emp.warehouse %}({{ emp.warehouse.code }}){% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <div class="hint small mt-1">Se filtra por bodega seleccionada.</div>
+      </div>
+      {% endif %}
+      <div class="col-md-6"><label class="form-label">Evidencia (imagen o PDF)</label>
+        <input type="file" name="evidence" class="form-control" accept="image/*,.pdf">
+        <div class="hint small mt-1">Sube una foto o documento como respaldo del registro.</div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+    {% for field in fields %}
+    <div class="row g-2 mb-2 align-items-center">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold mb-0">{{ field.label }}{% if field.required %} *{% endif %}</label>
+        {% if field.min_value or field.max_value %}
+        <div class="hint" style="font-size:.72rem">Rango: {{ field.min_value|default:"—" }} — {{ field.max_value|default:"—" }}</div>
+        {% endif %}
+      </div>
+      <div class="col-md-7">
+        {% if field.field_type == 'YESNO' %}
+          <select name="field_{{ field.pk }}" class="form-select form-select-sm" {% if field.required %}required{% endif %}>
+            <option value="">—</option><option value="Sí">Sí</option><option value="No">No</option><option value="N/A">N/A</option>
+          </select>
+        {% elif field.field_type == 'SELECT' %}
+          <select name="field_{{ field.pk }}" class="form-select form-select-sm" {% if field.required %}required{% endif %}>
+            <option value="">— Seleccionar —</option>
+            {% for opt in field.get_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+          </select>
+        {% elif field.field_type in 'NUMBER,TEMP' %}
+          <input type="number" name="field_{{ field.pk }}" class="form-control form-control-sm"
+                 step="0.01" {% if field.min_value %}min="{{ field.min_value }}"{% endif %}
+                 {% if field.max_value %}max="{{ field.max_value }}"{% endif %}
+                 {% if field.required %}required{% endif %}
+                 placeholder="{% if field.field_type == 'TEMP' %}°C{% endif %}">
+        {% elif field.field_type == 'TIME' %}
+          <input type="time" name="field_{{ field.pk }}" class="form-control form-control-sm" {% if field.required %}required{% endif %}>
+        {% else %}
+          <input type="text" name="field_{{ field.pk }}" class="form-control form-control-sm" {% if field.required %}required{% endif %}>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Observaciones generales</label>
+      <textarea name="notes" class="form-control" rows="2" placeholder="Observaciones…"></textarea>
+    </div>
+
+    {% if form_type.requires_validation %}
+    <div class="alert alert-info small">Este registro quedará <strong>pendiente de validación</strong> por {{ form_type.validator_role|default:"supervisor" }}.</div>
+    {% endif %}
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Guardar registro</button>
+      <a href="{% url 'quality:form_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

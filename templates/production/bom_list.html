@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block page_header %}CS03 — Listas de Materiales (BOM){% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">BOM / Listas de Materiales</h5>
+  <a href="{% url 'production:bom_create' %}" class="btn btn-primary btn-sm">+ CS01 Nueva BOM</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-6"><input name="q" class="form-control form-control-sm" placeholder="Código BOM, código material o descripción…" value="{{ q }}"></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Buscar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Código BOM</th><th>Producto terminado</th><th>Versión</th><th>Cant. base</th><th>Rendimiento</th><th>Válido desde</th><th>Activo</th><th>Componentes</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for b in object_list %}
+    <tr>
+      <td><a href="{% url 'production:bom_detail' b.pk %}" class="fw-semibold">{{ b.code }}</a></td>
+      <td><code>{{ b.product.internal_code }}</code> — {{ b.product.name|truncatechars:30 }}</td>
+      <td><span class="badge bg-secondary">v{{ b.version }}</span></td>
+      <td>{{ b.base_qty }} {{ b.base_unit.code }}</td>
+      <td>{{ b.yield_pct }}%</td>
+      <td>{{ b.valid_from }}</td>
+      <td>{% if b.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+      <td>{{ b.lines.count }}</td>
+      <td>
+        <a href="{% url 'production:bom_detail' b.pk %}" class="btn btn-outline-primary btn-sm">CS03</a>
+        <a href="{% url 'production:bom_update' b.pk %}" class="btn btn-outline-secondary btn-sm">CS02</a>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">Sin BOMs. <a href="{% url 'production:bom_create' %}">Crear primera BOM</a></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

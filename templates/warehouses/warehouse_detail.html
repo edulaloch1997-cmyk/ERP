@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block page_header %}Bodega {{ object.code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5 class="mb-0">{{ object.code }} — {{ object.name }}
+      <span class="badge {% if object.management_type == 'WMS' %}bg-primary{% else %}bg-secondary{% endif %} ms-2">{{ object.management_type }}</span>
+    </h5>
+    <div class="hint small">{{ storages|length }} almacén{% if storages|length != 1 %}es{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'warehouses:storage_create' %}?warehouse={{ object.pk }}" class="btn btn-primary btn-sm">+ Nuevo almacén</a>
+    <a href="{% url 'warehouses:warehouse_update' object.pk %}" class="btn btn-outline-secondary btn-sm">Editar bodega</a>
+  </div>
+</div>
+
+{% for st in storages %}
+<div class="card-soft mb-3">
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+    <div>
+      <strong>{{ st.code }}</strong> — {{ st.name }}
+      {% if st.is_reception %}<span class="badge bg-info text-dark ms-1">Recepción</span>{% endif %}
+      {% if st.is_production %}<span class="badge bg-warning text-dark ms-1">Producción</span>{% endif %}
+      {% if st.is_dispatch %}<span class="badge bg-success ms-1">Despacho</span>{% endif %}
+      {% if st.is_quarantine %}<span class="badge bg-danger ms-1">Cuarentena</span>{% endif %}
+      {% if not st.active %}<span class="badge bg-secondary ms-1">Inactivo</span>{% endif %}
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <span class="hint small">{{ st.loc_count }} ubicación{% if st.loc_count != 1 %}es{% endif %}</span>
+      <a href="{% url 'warehouses:location_create' %}?storage={{ st.pk }}" class="btn btn-outline-primary btn-sm py-0 px-2">+ Ubicación</a>
+      {% if object.management_type == 'WMS' %}
+      <a href="{% url 'warehouses:location_bulk' %}?storage={{ st.pk }}" class="btn btn-outline-info btn-sm py-0 px-2">+ Grilla WMS</a>
+      {% endif %}
+      <a href="{% url 'warehouses:storage_update' st.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-2">Editar</a>
+    </div>
+  </div>
+
+  {% with locs=st.locations.all %}
+  {% if locs %}
+  <div class="p-2">
+    <div class="d-flex flex-wrap gap-1">
+      {% for loc in locs %}
+      <a href="{% url 'warehouses:location_update' loc.pk %}"
+         class="badge text-decoration-none {% if not loc.active %}bg-secondary{% elif loc.is_generic %}bg-light text-dark border{% else %}bg-light text-dark border{% endif %}"
+         style="font-size:.78rem;padding:.3rem .55rem"
+         title="{% if loc.is_generic %}Ubicación genérica{% else %}{{ loc.aisle }}-{{ loc.level }}-{{ loc.position }}{% endif %}">
+        {{ loc.code }}{% if loc.is_generic %} ⚙{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="p-3 text-muted small">
+    Sin ubicaciones. 
+    <a href="{% url 'warehouses:location_create' %}?storage={{ st.pk }}">Agregar una</a>
+    {% if object.management_type == 'WMS' %}
+    · <a href="{% url 'warehouses:location_bulk' %}?storage={{ st.pk }}">Crear grilla WMS</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+{% empty %}
+<div class="card-soft p-4 text-center text-muted">
+  Sin almacenes en esta bodega.
+  <a href="{% url 'warehouses:storage_create' %}?warehouse={{ object.pk }}">Crear primer almacén</a>
+</div>
+{% endfor %}
+
+<a href="{% url 'warehouses:warehouse_list' %}" class="btn btn-outline-secondary btn-sm mt-2">← Volver a bodegas</a>
+{% endblock %}

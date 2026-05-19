@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block page_header %}Activos Fijos — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2">
+  <div class="col-md-7">
+    <div class="card-soft p-4">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span style="font-size:1.3rem">🔩</span>
+        <h5 class="mb-0">AS03 — Selección de activos</h5>
+      </div>
+      <div class="hint small mb-4">Filtra por tipo, estado o busca por código/nombre.</div>
+      <form method="get">
+        <input type="hidden" name="run" value="1">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Tipo de activo</label>
+            <select name="asset_type" class="form-select">
+              <option value="">Todos los tipos</option>
+              {% for t in asset_types %}<option value="{{ t.pk }}">{{ t.code }} — {{ t.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Estado</label>
+            <select name="status" class="form-select">
+              <option value="">Todos</option>
+              <option value="ACTIVE">Activo</option>
+              <option value="MAINTENANCE">En mantención</option>
+              <option value="INACTIVE">Inactivo</option>
+              <option value="DISPOSED">Dado de baja</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Bodega</label>
+            <select name="warehouse" class="form-select">
+              <option value="">Todas las bodegas</option>
+              {% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Buscar código o nombre</label>
+            <input type="text" name="q" class="form-control" placeholder="EQP-00001 o Pasteurizador…">
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-primary px-5">▶ Ejecutar</button>
+          <a href="{% url 'fixed_assets:list' %}" class="btn btn-outline-secondary">Limpiar</a>
+          <a href="{% url 'fixed_assets:create' %}" class="btn btn-outline-primary ms-auto">+ Nuevo activo</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

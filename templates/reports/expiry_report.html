@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block page_header %}Reporte de Vencimientos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Vencimientos <span class="badge bg-secondary ms-1">{{ total_count }}</span></h5>
+  <a href="?status={{ status_filter }}&format=xlsx" class="btn btn-success btn-sm">⬇ Excel</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-4">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">Todos los estados</option>
+        {% for v,l in status_choices %}<option value="{{ v }}" {% if v == status_filter %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead>
+      <tr>
+        <th>Material</th><th>Código</th><th>N° Lote</th><th>Proveedor</th>
+        <th>F. Elaboración</th><th>F. Vencimiento</th><th>Días restantes</th><th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for lot in lots %}
+    {% with days=lot.expiry_date|timeuntil %}
+    <tr class="{% if lot.expiry_date < today %}table-danger{% elif lot.expiry_date|timesince < '30 days' %}table-warning{% endif %}">
+      <td>{{ lot.product.name|truncatechars:35 }}</td>
+      <td><code>{{ lot.product.internal_code }}</code></td>
+      <td><code>{{ lot.lot_number }}</code></td>
+      <td class="small">{{ lot.supplier.name|default:"—" }}</td>
+      <td class="small">{{ lot.production_date|default:"—" }}</td>
+      <td class="{% if lot.expiry_date < today %}text-danger fw-bold{% endif %}">
+        {{ lot.expiry_date }}
+      </td>
+      <td class="text-end">
+        {% with diff=lot.expiry_date|timeuntil:today %}
+        {% if lot.expiry_date < today %}
+          <span class="text-danger fw-bold">Vencido</span>
+        {% else %}
+          {{ lot.expiry_date|timeuntil }}
+        {% endif %}
+        {% endwith %}
+      </td>
+      <td>
+        <span class="badge {% if lot.status == 'AVAILABLE' %}bg-success{% elif lot.status == 'EXPIRED' %}bg-danger{% elif lot.status == 'BLOCKED' %}bg-dark{% elif lot.status == 'QUARANTINE' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+          {{ lot.get_status_display }}
+        </span>
+      </td>
+    </tr>
+    {% endwith %}
+    {% empty %}
+    <tr><td colspan="8" class="text-center text-muted py-4">Sin lotes encontrados.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

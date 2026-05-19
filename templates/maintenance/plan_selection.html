@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block page_header %}Planes de Mantención — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-7">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">📋</span><h5 class="mb-0">Selección de planes de mantención</h5></div>
+  <div class="hint small mb-4">Filtra por frecuencia, estado o equipo.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Equipo</label>
+        <select name="q" class="form-select"><option value="">Todos</option>{% for a in assets %}<option value="{{ a.code }}">{{ a.code }} — {{ a.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label">Frecuencia</label>
+        <select name="freq" class="form-select"><option value="">Todas</option><option value="DIA">Diario</option><option value="SEM2">Quincenal</option><option value="MEN">Mensual</option><option value="MEN2">Bimestral</option><option value="TRI">Trimestral</option><option value="SEM">Semestral</option><option value="ANUAL">Anual</option></select></div>
+      <div class="col-md-3"><label class="form-label">Estado</label>
+        <select name="status" class="form-select"><option value="">Todos</option><option value="ACTIVE">Activo</option><option value="PAUSED">Pausado</option><option value="CLOSED">Cerrado</option></select></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Ejecutar</button>
+      <a href="{% url 'maintenance:plan-list' %}" class="btn btn-outline-secondary">Limpiar</a>
+      <a href="{% url 'maintenance:plan-create' %}" class="btn btn-outline-primary ms-auto">+ Nuevo plan</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

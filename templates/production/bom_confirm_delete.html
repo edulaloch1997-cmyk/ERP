@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block page_header %}Eliminar BOM {{ object.code }}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:500px">
+  <h5 class="text-danger mb-3">⚠ Eliminar BOM {{ object.code }}</h5>
+  <p>¿Confirmas que deseas eliminar la BOM <strong>{{ object.code }}</strong> — {{ object.product.name }}?</p>
+  <p class="text-muted small">Esta acción es irreversible. Las órdenes de producción asociadas perderán la referencia a esta BOM.</p>
+  <form method="post" class="d-flex gap-2">{% csrf_token %}
+    <button class="btn btn-danger">Eliminar definitivamente</button>
+    <a href="{% url 'production:bom_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

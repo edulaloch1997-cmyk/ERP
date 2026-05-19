@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block page_header %}CS11 — Explosión BOM: {{ bom.product.internal_code }}{% endblock %}
+{% block extra_head %}
+<style>
+.level-0{font-weight:600}
+.level-1{padding-left:1.5rem;color:#1a2b3c}
+.level-2{padding-left:3rem;color:#374151}
+.level-3{padding-left:4.5rem;color:#6b7280;font-size:.85rem}
+.via-badge{font-size:.72rem;background:#e0e7ff;color:#3730a3;padding:.1rem .45rem;border-radius:.25rem}
+.type-halb{background:#fef3c7;color:#92400e;font-size:.7rem;padding:.1rem .4rem;border-radius:.25rem}
+.type-mp{background:#d1fae5;color:#065f46;font-size:.7rem;padding:.1rem .4rem;border-radius:.25rem}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h5 class="mb-0">CS11 — Explosión multinivel: {{ bom.product.name }}</h5>
+    <div class="hint small">BOM {{ bom.code }} · versión {{ bom.version }} · rendimiento {{ bom.yield_pct }}%</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <form class="d-flex gap-2 align-items-center" method="get">
+      <label class="form-label mb-0 small fw-semibold">Cantidad:</label>
+      <input type="number" name="qty" value="{{ qty }}" step="0.001" min="0.001"
+             class="form-control form-control-sm" style="width:100px">
+      <button class="btn btn-outline-secondary btn-sm">Recalcular</button>
+    </form>
+    <a href="{% url 'production:simulation' %}" class="btn btn-primary btn-sm">📊 Simular producción</a>
+    <a href="{% url 'production:bom_detail' bom.pk %}" class="btn btn-outline-secondary btn-sm">Ver BOM</a>
+  </div>
+</div>
+
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Componente</th><th>Descripción</th><th>Tipo</th>
+        <th>Vía subproducto</th><th class="text-end">Cantidad</th><th>UoM</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for item in items %}
+    <tr>
+      <td class="level-{{ item.level }}">
+        <a href="{% url 'catalog:product_detail' item.component.pk %}">
+          <code>{{ item.component.internal_code }}</code>
+        </a>
+      </td>
+      <td>{{ item.component.name|truncatechars:40 }}</td>
+      <td>
+        {% if item.component.product_type in 'HALB,SF' %}
+          <span class="type-halb">HALB</span>
+        {% else %}
+          <span class="type-mp">{{ item.component.product_type }}</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if item.via_halb %}
+          <span class="via-badge">↳ {{ item.via_halb.name|truncatechars:25 }}</span>
+        {% else %}—{% endif %}
+      </td>
+      <td class="text-end fw-semibold">{{ item.qty_total|floatformat:4 }}</td>
+      <td>{{ item.unit.code }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-center text-muted py-4">Esta BOM no tiene componentes.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="row g-3 mt-2">
+  <div class="col-md-6">
+    <div class="hint small p-2 border rounded bg-light">
+      <strong>Estructura de niveles:</strong><br>
+      Los ingredientes con sangría vienen de subproductos HALB o PT a granel expandidos.<br>
+      La columna "Vía subproducto" indica la preparación intermedia de donde proviene.
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="hint small p-2 border rounded bg-light">
+      <strong>Para FERT (envasado):</strong> La BOM debe tener como componentes el PT a granel + el envase.
+      El sistema expandirá automáticamente la receta del PT granel al explotar o simular.
+    </div>
+  </div>
+</div>
+{% endblock %}

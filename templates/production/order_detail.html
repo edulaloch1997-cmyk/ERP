@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block page_header %}COR3 — Orden {{ object.number }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    {# Header #}
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between mb-3">
+        <div>
+          <h5 class="mb-1">{{ object.number }}</h5>
+          <div class="text-muted small">PT: <strong>{{ object.product.internal_code }} — {{ object.product.name }}</strong></div>
+          <div class="text-muted small">BOM: {{ object.bom.code }} v{{ object.bom.version }} · Centro: {{ object.warehouse }}</div>
+        </div>
+        <span class="badge fs-6 {% if object.status in 'CLOSED,CONFIRMED' %}bg-success{% elif object.status == 'CANCELLED' %}bg-danger{% elif object.status in 'RELEASED,PARTIAL' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+          {{ object.get_status_display }}
+        </span>
+      </div>
+      <div class="row g-3 small">
+        <div class="col-sm-3"><div class="hint">Cant. planificada</div><strong>{{ object.target_qty }} {{ object.unit.code }}</strong></div>
+        <div class="col-sm-3"><div class="hint">Producida</div><strong class="{% if object.produced_qty >= object.target_qty %}text-success{% elif object.produced_qty > 0 %}text-warning{% endif %}">{{ object.produced_qty }}</strong></div>
+        <div class="col-sm-3"><div class="hint">Pendiente</div><strong>{{ object.pending_qty }}</strong></div>
+        <div class="col-sm-3"><div class="hint">Inicio / Fin plan.</div>{{ object.planned_start }} — {{ object.planned_end }}</div>
+      </div>
+    </div>
+
+    {# Components #}
+    {% if components %}
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-2">Componentes reservados</strong>
+      <table class="table table-sm">
+        <thead class="table-light"><tr><th>Material</th><th class="text-end">Planificado</th><th class="text-end">Consumido</th><th class="text-end">Pendiente</th><th>UoM</th></tr></thead>
+        <tbody>
+        {% for c in components %}
+        <tr {% if c.qty_pending <= 0 %}class="table-success"{% endif %}>
+          <td><code>{{ c.component.internal_code }}</code> {{ c.component.name|truncatechars:30 }}</td>
+          <td class="text-end">{{ c.qty_planned|floatformat:3 }}</td>
+          <td class="text-end">{{ c.qty_issued|floatformat:3 }}</td>
+          <td class="text-end {% if c.qty_pending > 0 %}text-warning fw-semibold{% endif %}">{{ c.qty_pending|floatformat:3 }}</td>
+          <td>{{ c.unit.code }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {# Confirmations history #}
+    {% if confirmations %}
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Historial de notificaciones</strong>
+      {% for conf in confirmations %}
+      <div class="border rounded p-2 mb-2 small">
+        <div class="d-flex justify-content-between">
+          <span>{{ conf.confirmation_date }} — {{ conf.lines.count }} componente(s)</span>
+          <span class="badge {% if conf.posted %}bg-success{% else %}bg-warning text-dark{% endif %}">{% if conf.posted %}Contabilizado{% else %}Pendiente{% endif %}</span>
+        </div>
+        {% if conf.notes %}<div class="text-muted">{{ conf.notes }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-3">Acciones</strong>
+      <div class="d-grid gap-2">
+
+        {# CREATED → liberar #}
+        {% if object.status == 'CREATED' %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="check_stock">
+            <button class="btn btn-outline-info w-100">🔍 Verificar stock componentes</button>
+          </form>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="release">
+            <button class="btn btn-success w-100">▶ Liberar orden</button>
+          </form>
+
+        {# RELEASED / PARTIAL → notificar todo en uno #}
+        {% elif object.status in "RELEASED,PARTIAL" %}
+          <a href="{% url 'production:order_confirm' object.pk %}"
+             class="btn btn-primary w-100">
+            ✓ Notificar OP — consumos + PT
+          </a>
+          <div class="hint small text-center">Registra consumos de MP y entrada de PT en un solo paso</div>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="check_stock">
+            <button class="btn btn-outline-info w-100 btn-sm">🔍 Verificar stock</button>
+          </form>
+
+        {# CONFIRMED → cerrar #}
+        {% elif object.status == 'CONFIRMED' %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">
+            <button class="btn btn-success w-100">🔒 Cerrar orden</button>
+          </form>
+        {% endif %}
+
+        {# CORS — Anular/Reversar (any non-cancelled status) #}
+        {% if object.status not in "CANCELLED,CLOSED" %}
+        <hr class="my-1">
+        <div class="hint small fw-semibold text-danger">Anulación (CORS)</div>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="cors_cancel">
+          <input type="text" name="cancel_reason" class="form-control form-control-sm mb-1"
+                 placeholder="Motivo de anulación *" required>
+          <button class="btn btn-outline-danger w-100 btn-sm"
+                  onclick="return confirm('¿Anular OP {{ object.number }}? Se intentará reversar los movimientos contabilizados.')">
+            ✕ CORS — Anular y reversar
+          </button>
+        </form>
+        {% endif %}
+
+        <hr class="my-1">
+        <a href="{% url 'production:bom_detail' object.bom_id %}" class="btn btn-outline-secondary btn-sm">Ver BOM</a>
+        <a href="{% url 'production:order_list' %}" class="btn btn-outline-secondary btn-sm">← Lista órdenes</a>
+      </div>
+    </div>
+
+    {% if stock_issues %}
+    <div class="card-soft p-3 border-warning" style="border-color:#f59e0b!important">
+      <strong class="text-warning d-block mb-2">⚠ Faltantes</strong>
+      {% for issue in stock_issues %}
+      <div class="small border-bottom pb-1 mb-1">
+        <code>{{ issue.component.internal_code }}</code><br>
+        Necesita: {{ issue.qty_needed|floatformat:3 }} · Disp: <span class="text-danger">{{ issue.available|floatformat:3 }}</span> {{ issue.unit.code }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

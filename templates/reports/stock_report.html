@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block page_header %}MB52 — Stock en Almacén{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">
+    MB52 — Stock
+    <span class="badge bg-secondary ms-1">{{ total_count }}</span>
+    {% if transit_count %}<span class="badge bg-warning text-dark ms-1">{{ transit_count }} en tránsito</span>{% endif %}
+  </h5>
+  <a href="?warehouse={{ warehouse_id }}&material={{ material_q }}&format=xlsx&run=1" class="btn btn-success btn-sm">⬇ Excel</a>
+</div>
+
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get" action="">
+    <input type="hidden" name="run" value="1">
+    <div class="col-md-3">
+      <select name="warehouse" class="form-select form-select-sm" id="wh-filter">
+        <option value="">Todas las bodegas</option>
+        {% for wh in warehouses %}<option value="{{ wh.pk }}" {% if wh.pk|stringformat:"s" == warehouse_id %}selected{% endif %}>{{ wh.code }} — {{ wh.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="storage" class="form-select form-select-sm">
+        <option value="">Todos los almacenes</option>
+        {% for st in storages %}<option value="{{ st.pk }}" {% if st.pk|stringformat:"s" == storage_id %}selected{% endif %}>{{ st.code }} — {{ st.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <input type="text" name="material" class="form-control form-control-sm" placeholder="Código o nombre material…" value="{{ material_q }}">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-secondary btn-sm">Filtrar</button>
+      <a href="{% url 'reports:stock' %}?run=1" class="btn btn-outline-secondary btn-sm ms-1">Ver todo</a>
+    </div>
+  </form>
+</div>
+
+{# Leyenda de colores #}
+<div class="d-flex gap-3 mb-2 small">
+  <span><span class="badge bg-success">Disponible</span></span>
+  <span><span class="badge bg-warning text-dark">En tránsito</span></span>
+  <span><span class="badge bg-dark">Bloqueado</span></span>
+  <span><span class="badge bg-warning text-dark" style="background:#e67e22!important">Cuarentena</span></span>
+  <span><span class="badge bg-danger">Vencido</span></span>
+</div>
+
+<div class="card-soft mb-3">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light">
+      <tr><th>Bodega</th><th>Almacén</th><th>Ubic.</th><th>Material</th><th>Descripción</th>
+          <th>Lote</th><th>Vencimiento</th><th>Estado</th><th class="text-end">Cantidad</th><th>UoM</th><th class="text-end">Val. total</th></tr>
+    </thead>
+    <tbody>
+    {% for b in balances %}
+    <tr class="{% if b.lot.status == 'EXPIRED' %}table-danger{% elif b.lot.status == 'BLOCKED' %}table-secondary{% elif b.lot.status == 'QUARANTINE' %}table-warning{% endif %}">
+      <td>{{ b.warehouse.code }}</td>
+      <td>{{ b.storage.code }}</td>
+      <td>{{ b.location.code }}</td>
+      <td><a href="{% url 'catalog:product_detail' b.product_id %}"><code>{{ b.product.internal_code }}</code></a></td>
+      <td>{{ b.product.name|truncatechars:35 }}</td>
+      <td><code>{{ b.lot.lot_number }}</code></td>
+      <td class="{% if b.lot.is_expired %}text-danger fw-bold{% endif %} small">{{ b.lot.expiry_date }}</td>
+      <td>
+        <span class="badge
+          {% if b.lot.status == 'AVAILABLE' %}bg-success
+          {% elif b.lot.status == 'EXPIRED' %}bg-danger
+          {% elif b.lot.status == 'BLOCKED' %}bg-dark
+          {% elif b.lot.status == 'QUARANTINE' %}bg-warning text-dark
+          {% else %}bg-secondary{% endif %}">
+          {{ b.lot.get_status_display }}
+        </span>
+      </td>
+      <td class="text-end fw-semibold">{{ b.quantity }}</td>
+      <td>{{ b.product.unit.code }}</td>
+      <td class="text-end">${{ b.quantity|floatformat:0 }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="11" class="text-center text-muted py-4">Sin stock con los filtros actuales.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if transit_lines %}
+<div class="card-soft">
+  <div class="p-3 border-bottom d-flex justify-content-between">
+    <strong>🚚 Stock en tránsito (despachado — pendiente recepción)</strong>
+    <span class="badge bg-warning text-dark">{{ transit_count }}</span>
+  </div>
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-warning">
+      <tr><th>N° Traslado</th><th>Origen → Destino</th><th>Material</th><th>Lote</th>
+          <th class="text-end">Despachado</th><th class="text-end">Recibido</th><th class="text-end">Pendiente</th><th>UoM</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for tl in transit_lines %}
+    <tr>
+      <td><a href="{% url 'transfers:transfer_detail' tl.transfer_id %}"><strong>{{ tl.transfer.number }}</strong></a></td>
+      <td class="small">{{ tl.transfer.warehouse_from.code }} → {{ tl.transfer.warehouse_to.code }}</td>
+      <td><code>{{ tl.product.internal_code }}</code> {{ tl.product.name|truncatechars:20 }}</td>
+      <td><code>{{ tl.lot.lot_number }}</code></td>
+      <td class="text-end">{{ tl.quantity_dispatched }}</td>
+      <td class="text-end">{{ tl.quantity_received }}</td>
+      <td class="text-end fw-bold text-warning">{{ tl.quantity_dispatched|floatformat:3 }}</td>
+      <td>{{ tl.product.unit.code }}</td>
+      <td><a href="{% url 'inventory:migo' %}?txn=107_transfer&ref_num={{ tl.transfer.number }}" class="btn btn-warning btn-sm py-0 px-1">MIGO</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block page_header %}ME27 — Pedidos de Traslado — Selección{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-2"><div class="col-md-7">
+<div class="card-soft p-4">
+  <div class="d-flex align-items-center gap-2 mb-1"><span style="font-size:1.3rem">🔄</span><h5 class="mb-0">ME27 — Selección de pedidos de traslado</h5></div>
+  <div class="hint small mb-4">Filtra por bodega, estado o rango de fechas.</div>
+  <form method="get"><input type="hidden" name="run" value="1">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Bodega origen</label>
+        <select name="warehouse_from" class="form-select"><option value="">Todas</option>{% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Bodega destino</label>
+        <select name="warehouse_to" class="form-select"><option value="">Todas</option>{% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Estado</label>
+        <select name="status" class="form-select"><option value="">Todos</option><option value="DRAFT">Borrador</option><option value="SENT">Enviado</option><option value="DISPATCHED">Despachado</option><option value="PARTIAL">Parcial</option><option value="RECEIVED">Recibido</option><option value="CANCELLED">Cancelado</option></select></div>
+      <div class="col-md-3"><label class="form-label">Desde</label><input type="date" name="date_from" class="form-control"></div>
+      <div class="col-md-3"><label class="form-label">Hasta</label><input type="date" name="date_to" class="form-control" value="{{ today }}"></div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-5">▶ Ejecutar</button>
+      <a href="{% url 'transfers:transfer_list' %}" class="btn btn-outline-secondary">Limpiar</a>
+      <a href="{% url 'transfers:transfer_create' %}" class="btn btn-outline-primary ms-auto">+ Nuevo traslado</a>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}

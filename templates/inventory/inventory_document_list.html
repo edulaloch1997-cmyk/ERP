@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block page_header %}MI04 — Inventario Físico{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Documentos de inventario físico <span class="badge bg-secondary ms-2">{{ object_list|length }}</span></h5>
+  <a href="{% url 'inventory:inventory_document_create' %}" class="btn btn-primary btn-sm">+ Nuevo inventario</a>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light"><tr><th>N° Documento</th><th>Bodega</th><th>Fecha</th><th>Estado</th><th>Posiciones</th><th>Creado por</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for o in object_list %}
+    <tr>
+      <td class="fw-semibold"><code>{{ o.number }}</code></td>
+      <td>{{ o.warehouse.code }}</td>
+      <td>{{ o.posting_date }}</td>
+      <td><span class="badge {% if o.status == 'POSTED' %}bg-success{% elif o.status == 'OPEN' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ o.get_status_display }}</span></td>
+      <td>{{ o.lines.count }}</td>
+      <td class="small text-muted">{{ o.created_by.username }}</td>
+      <td><a href="{% url 'inventory:inventory_document_detail' o.pk %}" class="btn btn-outline-primary btn-sm py-0">Ver</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-center text-muted py-4">Sin documentos de inventario físico.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

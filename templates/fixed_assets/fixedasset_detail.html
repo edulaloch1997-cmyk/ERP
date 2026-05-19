@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block page_header %}Activo {{ object.code }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+
+    {# Cabecera activo #}
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="mb-1">{{ object.code }} — {{ object.name }}</h5>
+          <span class="badge {% if object.status == 'ACTIVE' %}bg-success{% elif object.status == 'MAINTENANCE' %}bg-warning text-dark{% elif object.status == 'DISPOSED' %}bg-danger{% else %}bg-secondary{% endif %}">
+            {{ object.get_status_display }}
+          </span>
+          <span class="badge bg-secondary ms-1">{{ object.asset_type }}</span>
+        </div>
+        <a href="{% url 'fixed_assets:update' object.pk %}" class="btn btn-outline-secondary btn-sm">✏️ Editar</a>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-4"><div class="hint">Marca / Modelo</div><div>{{ object.brand|default:"—" }} {{ object.model|default:"" }}</div></div>
+        <div class="col-sm-4"><div class="hint">N° Serie</div><div><code>{{ object.serial_number|default:"—" }}</code></div></div>
+        <div class="col-sm-4"><div class="hint">Patente</div><div>{{ object.plate|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Proveedor</div><div>{{ object.supplier|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Bodega asignada</div><div>{{ object.warehouse|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Fecha compra</div><div>{{ object.purchase_date|default:"—" }}</div></div>
+        {% if object.description %}<div class="col-12"><div class="hint">Descripción</div><div>{{ object.description }}</div></div>{% endif %}
+      </div>
+    </div>
+
+    {# Ficha financiera #}
+    <div class="card-soft p-4 mb-3">
+      <strong class="d-block mb-3">Información financiera</strong>
+      <div class="row g-3">
+        <div class="col-sm-3"><div class="hint">Valor compra</div><div class="fw-semibold">${{ object.purchase_value|floatformat:0 }}</div></div>
+        <div class="col-sm-3"><div class="hint">Valor residual</div><div>${{ object.residual_value|floatformat:0 }}</div></div>
+        <div class="col-sm-3"><div class="hint">Valor actual</div><div>${{ object.current_value|floatformat:0 }}</div></div>
+        <div class="col-sm-3"><div class="hint">Vida útil</div><div>{{ object.useful_life_years }} año(s)</div></div>
+        <div class="col-sm-4"><div class="hint">Puesta en marcha</div><div>{{ object.start_use_date|default:"—" }}</div></div>
+        <div class="col-sm-4"><div class="hint">Costo total mantención</div><div class="fw-semibold text-warning">${{ total_cost|floatformat:0 }}</div></div>
+      </div>
+    </div>
+
+    {# Planes de mantención #}
+    <div class="card-soft p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Planes de Mantención</strong>
+        <a href="{% url 'maintenance:plan-create' %}?asset={{ object.pk }}" class="btn btn-outline-primary btn-sm">+ Nuevo plan</a>
+      </div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Nombre</th><th>Frecuencia</th><th>Próxima fecha</th><th>Presupuesto</th><th>Activo</th><th></th></tr></thead>
+        <tbody>
+        {% for p in plans %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>{{ p.get_frequency_display }}</td>
+          <td>{{ p.start_date }}</td>
+          <td>${{ p.annual_budget|floatformat:0 }}</td>
+          <td>{% if p.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+          <td><a href="{% url 'maintenance:plan-update' p.pk %}" class="btn btn-outline-secondary btn-sm py-0">Editar</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="text-muted text-center py-2">Sin planes definidos</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {# Órdenes de trabajo #}
+    <div class="card-soft p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Órdenes de Trabajo</strong>
+        <a href="{% url 'maintenance:workorder-create' %}?asset={{ object.pk }}" class="btn btn-outline-primary btn-sm">+ Nueva OT</a>
+      </div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Código OT</th><th>Fecha prog.</th><th>Fecha ejec.</th><th>Estado</th><th>Costo estimado</th><th>Costo real</th><th></th></tr></thead>
+        <tbody>
+        {% for wo in work_orders %}
+        <tr>
+          <td><a href="{% url 'maintenance:workorder-detail' wo.pk %}">{{ wo.code }}</a></td>
+          <td>{{ wo.scheduled_date|default:"—" }}</td>
+          <td>{{ wo.executed_date|default:"—" }}</td>
+          <td><span class="badge {% if wo.status == 'DONE' %}bg-success{% elif wo.status == 'EXEC' %}bg-info text-dark{% elif wo.status == 'PLAN' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ wo.get_status_display }}</span></td>
+          <td>${{ wo.estimated_cost|floatformat:0 }}</td>
+          <td>{% if wo.real_cost %}<strong>${{ wo.real_cost|floatformat:0 }}</strong>{% else %}—{% endif %}</td>
+          <td><a href="{% url 'maintenance:workorder-detail' wo.pk %}" class="btn btn-outline-primary btn-sm py-0">Ver</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="text-muted text-center py-2">Sin órdenes de trabajo</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ── Gantt de mantenciones planificadas ── #}
+  <div class="col-12">
+    <div class="card-soft p-3 mt-1">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <strong>📅 Carta Gantt — Mantenciones planificadas</strong>
+        <div class="d-flex gap-2 align-items-center">
+          <form class="d-flex gap-2 align-items-center" method="get">
+            <select name="gantt_year" class="form-select form-select-sm" style="width:90px" onchange="this.form.submit()">
+              {% for y in gantt_years %}
+              <option value="{{ y }}" {% if y == gantt_year %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% if plans %}
+          <a href="{% url 'maintenance:plan-generate' plans.0.pk %}?year={{ gantt_year }}"
+             class="btn btn-outline-primary btn-sm">
+            ⚡ Generar OT {{ gantt_year }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if gantt_data %}
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+          <thead>
+            <tr>
+              <th style="background:#1e2d3d;color:#fff;padding:.4rem .6rem;min-width:180px;position:sticky;left:0;z-index:2">Plan</th>
+              {% for m in gantt_months %}
+              <th style="background:#1e2d3d;color:#fff;padding:.4rem .5rem;text-align:center;min-width:65px">{{ m }}</th>
+              {% endfor %}
+              <th style="background:#1e2d3d;color:#fff;padding:.4rem .5rem;text-align:center">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for row in gantt_data %}
+          <tr>
+            <td style="background:#f8fafc;font-weight:600;padding:.35rem .6rem;position:sticky;left:0;z-index:1;border:1px solid #dce6f0">
+              <div>{{ row.plan_name|truncatechars:30 }}</div>
+              <div style="font-size:.7rem;color:#6b7280;font-weight:400">{{ row.frequency }}</div>
+            </td>
+            {% for cell in row.months %}
+            <td style="padding:.3rem .2rem;text-align:center;border:1px solid #eef2f7;{% if cell.is_today %}background:#fffbeb{% endif %}">
+              {% for wo in cell.wos %}
+              <a href="{% url 'maintenance:workorder-detail' wo.pk %}"
+                 title="{{ wo.code }} — {{ wo.get_status_display }} — {{ wo.scheduled_date }}"
+                 style="display:inline-block;border-radius:3px;padding:1px 6px;margin:1px;font-size:.72rem;cursor:pointer;text-decoration:none;
+                 {% if wo.status == 'DONE' %}background:#d1fae5;color:#065f46;border:1px solid #10b981
+                 {% elif wo.status == 'EXEC' %}background:#dbeafe;color:#1e40af;border:1px solid #3b82f6
+                 {% elif wo.status == 'PEND' %}background:#fef3c7;color:#92400e;border:1px solid #f59e0b
+                 {% elif wo.status == 'CANC' %}background:#f3f4f6;color:#6b7280;border:1px solid #d1d5db;text-decoration:line-through
+                 {% else %}background:#f0fdf4;color:#15803d;border:1px solid #86efac{% endif %}">
+                {{ wo.scheduled_date|date:"d" }}
+              </a>
+              {% empty %}
+              <span style="color:#e5e7eb">·</span>
+              {% endfor %}
+            </td>
+            {% endfor %}
+            <td style="text-align:center;padding:.3rem .5rem;font-weight:600;border:1px solid #eef2f7">
+              {{ row.total }}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex gap-3 mt-2" style="font-size:.75rem;color:#6b7280">
+        <span><span style="background:#fef3c7;border:1px solid #f59e0b;padding:1px 6px;border-radius:3px">15</span> Pendiente</span>
+        <span><span style="background:#dbeafe;border:1px solid #3b82f6;padding:1px 6px;border-radius:3px">15</span> En ejecución</span>
+        <span><span style="background:#d1fae5;border:1px solid #10b981;padding:1px 6px;border-radius:3px">15</span> Realizada</span>
+        <span><span style="background:#f3f4f6;border:1px solid #d1d5db;padding:1px 6px;border-radius:3px;text-decoration:line-through">15</span> Cancelada</span>
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-4">
+        <div class="mb-2">Sin OT planificadas para {{ gantt_year }}.</div>
+        {% if plans %}
+        <a href="{% url 'maintenance:plan-generate' plans.0.pk %}?year={{ gantt_year }}" class="btn btn-primary btn-sm">
+          ⚡ Generar OT planificadas para {{ gantt_year }}
+        </a>
+        {% else %}
+        <a href="{% url 'maintenance:plan-create' %}?asset={{ object.pk }}" class="btn btn-primary btn-sm">
+          + Crear plan de mantención primero
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-soft p-3">
+      <strong class="d-block mb-3">Acciones rápidas</strong>
+      <div class="d-grid gap-2">
+        <a href="{% url 'fixed_assets:update' object.pk %}" class="btn btn-outline-secondary btn-sm">✏️ Editar activo</a>
+        <a href="{% url 'maintenance:workorder-create' %}?asset={{ object.pk }}" class="btn btn-outline-primary btn-sm">🔧 Nueva OT de mantención</a>
+        <a href="{% url 'maintenance:plan-create' %}?asset={{ object.pk }}" class="btn btn-outline-primary btn-sm">📅 Nuevo plan de mantención</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

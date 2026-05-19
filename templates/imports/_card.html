@@ -1,0 +1,10 @@
+<div class="col-md-3 col-sm-6">
+  <div class="card-soft p-3 h-100">
+    <div class="fw-semibold mb-1">{{ title }}</div>
+    {% if note %}<div class="hint mb-2">{{ note }}</div>{% endif %}
+    <div class="d-flex gap-1 mt-auto">
+      <a href="{% url url %}" class="btn btn-primary btn-sm">Importar</a>
+      <a href="/templates_excel/{{ file }}" class="btn btn-outline-success btn-sm" download>⬇ Plantilla</a>
+    </div>
+  </div>
+</div>

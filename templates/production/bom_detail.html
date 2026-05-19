@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block page_header %}CS03 — {{ object.code }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between mb-3">
+        <div>
+          <h5 class="mb-1">{{ object.code }} <span class="badge bg-secondary ms-1">v{{ object.version }}</span></h5>
+          <div class="text-muted small">Producto: <strong>{{ object.product.internal_code }} — {{ object.product.name }}</strong></div>
+          <div class="text-muted small">Cantidad base: {{ object.base_qty }} {{ object.base_unit.code }} · Rendimiento: {{ object.yield_pct }}%</div>
+        </div>
+        <a href="{% url 'production:bom_update' object.pk %}" class="btn btn-outline-secondary btn-sm">CS02 Editar</a>
+      </div>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Componentes ({{ object.lines.count }})</strong>
+      </div>
+      <table class="table table-sm table-hover">
+        <thead class="table-light"><tr><th>Pos.</th><th>Componente</th><th>Descripción</th><th class="text-end">Cantidad</th><th>UoM</th><th class="text-end">Merma %</th><th class="text-end">Cant. c/merma</th><th>Almacén emisor</th>{% if object.active %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for line in object.lines.all %}
+        <tr>
+          <td class="text-muted">{{ line.item_number }}</td>
+          <td><code>{{ line.component.internal_code }}</code></td>
+          <td>{{ line.component.name|truncatechars:30 }}</td>
+          <td class="text-end">{{ line.quantity }}</td>
+          <td>{{ line.unit.code }}</td>
+          <td class="text-end">{{ line.scrap_pct }}%</td>
+          <td class="text-end fw-semibold">{{ line.qty_with_scrap|floatformat:6 }}</td>
+          <td class="small text-muted">{{ line.storage.code|default:"—" }}</td>
+          <td>
+            <form method="post" class="d-inline">{% csrf_token %}
+              <input type="hidden" name="action" value="delete_line">
+              <input type="hidden" name="line_id" value="{{ line.pk }}">
+              <button class="btn btn-outline-danger btn-sm py-0" onclick="return confirm('¿Eliminar?')">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="9" class="text-center text-muted py-3">Sin componentes. Agrega abajo.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+
+      <form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="add_line">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-1"><label class="form-label small">Pos.</label>{{ line_form.item_number }}</div>
+          <div class="col-md-3">
+            <label class="form-label small">Componente *</label>
+            <div class="input-group input-group-sm">
+              <input type="text" id="bom_component_search" class="form-control mat-search-input"
+                     placeholder="Código o nombre…" autocomplete="off"
+                     data-field-id="bom_component" data-types="">
+              <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('bom_component')">✕</span>
+            </div>
+            <input type="hidden" name="component" id="bom_component_id">
+            <div id="bom_component_dropdown" class="mat-dropdown shadow-sm"
+                 style="display:none;position:absolute;z-index:1050;background:#fff;
+                        border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+                        overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Almacén de consumo</label>
+            <select name="line_storage" class="form-select form-select-sm">
+              <option value="">— Sin almacén —</option>
+              {% for st in storages %}
+              <option value="{{ st.pk }}">{{ st.code }} — {{ st.name }}</option>
+              {% endfor %}
+            </select>
+            <div class="hint small mt-1">Almacén origen del componente</div>
+          </div>
+          <div class="col-md-2"><label class="form-label small">Cantidad *</label>{{ line_form.quantity }}</div>
+          <div class="col-md-2"><label class="form-label small">UoM *</label>{{ line_form.unit }}</div>
+          <div class="col-md-1"><label class="form-label small">Merma %</label>{{ line_form.scrap_pct }}</div>
+          <div class="col-md-2"><label class="form-label small">Almacén</label>{{ line_form.storage }}</div>
+          <div class="col-12 col-md-auto"><button class="btn btn-primary btn-sm">+ Agregar</button></div>
+        </div>
+        {% if line_form.errors %}<div class="alert alert-danger small mt-2">{{ line_form.errors }}</div>{% endif %}
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Acciones</strong>
+      <div class="d-grid gap-2">
+        <a href="{% url 'production:order_create' %}?bom={{ object.pk }}" class="btn btn-success btn-sm">▶ COR1 — Crear orden de fabricación</a>
+        <a href="{% url 'production:bom_update' object.pk %}" class="btn btn-outline-secondary btn-sm">CS02 — Editar BOM</a>
+        <a href="{% url 'production:bom_list' %}" class="btn btn-outline-primary btn-sm">← Lista de BOMs</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

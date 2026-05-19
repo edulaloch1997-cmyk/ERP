@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block page_header %}Dashboards{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card-soft p-4 h-100">
+      <div class="section-title">Inventario</div>
+      <p class="hint">Stock por bodega, movimientos por clase y foco FEFO.</p>
+      {% if perms.dashboards.view_inventory_dashboard %}<a class="btn btn-primary" href="{% url 'dashboards:inventory' %}">Abrir</a>{% else %}<div class="alert alert-light border mb-0">Sin permiso.</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-soft p-4 h-100">
+      <div class="section-title">Calidad</div>
+      <p class="hint">Registros por lote y estado de liberación/calidad.</p>
+      {% if perms.dashboards.view_quality_dashboard %}<a class="btn btn-primary" href="{% url 'dashboards:quality' %}">Abrir</a>{% else %}<div class="alert alert-light border mb-0">Sin permiso.</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-soft p-4 h-100">
+      <div class="section-title">Mantención</div>
+      <p class="hint">Planes y órdenes de trabajo por estado.</p>
+      {% if perms.dashboards.view_maintenance_dashboard %}<a class="btn btn-primary" href="{% url 'dashboards:maintenance' %}">Abrir</a>{% else %}<div class="alert alert-light border mb-0">Sin permiso.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block page_header %}Sugerencia FEFO — {{ product }}{% endblock %}
+{% block content %}
+<div class="card-soft p-4">
+  <h5 class="mb-3">Sugerencia FEFO para <code>{{ product }}</code></h5>
+  <div class="card-soft">
+    <table class="table table-hover table-sm mb-0">
+      <thead class="table-light"><tr><th>Lote</th><th>Vencimiento</th><th>Bodega</th><th>Almacén</th><th>Ubicación</th><th class="text-end">Cantidad</th></tr></thead>
+      <tbody>
+      {% for b in balances %}
+      <tr {% if forloop.first %}class="table-success"{% endif %}>
+        <td><code>{{ b.lot.lot_number }}</code></td>
+        <td class="{% if b.lot.is_expired %}text-danger fw-bold{% endif %}">{{ b.lot.expiry_date }}</td>
+        <td>{{ b.warehouse.code }}</td><td>{{ b.storage.code }}</td><td>{{ b.location.code }}</td>
+        <td class="text-end fw-semibold">{{ b.quantity }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-muted py-3">Sin stock disponible.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="hint small mt-2">Ordenado por fecha de vencimiento (FEFO). El primer lote es el sugerido.</div>
+</div>
+{% endblock %}

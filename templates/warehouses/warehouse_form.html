@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar bodega {{ object.code }}{% else %}Nueva bodega{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:560px">
+  <h5 class="mb-3">{% if object %}Editar {{ object.code }} — {{ object.name }}{% else %}Nueva bodega{% endif %}</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Código *</label>
+        {{ form.code }}{% if form.code.errors %}<div class="text-danger small">{{ form.code.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-8">
+        <label class="form-label fw-semibold">Nombre *</label>
+        {{ form.name }}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold">Tipo de gestión *</label>
+        {{ form.management_type }}
+        <div class="hint small mt-1">
+          <strong>IM</strong> — Gestión de inventario simple: una ubicación genérica por almacén.<br>
+          <strong>WMS</strong> — Gestión de almacén extendida: pasillos, niveles y posiciones individuales.
+        </div>
+      </div>
+      <div class="col-12 d-flex align-items-center gap-2 pt-1">
+        <div class="form-check">{{ form.active }}<label class="form-check-label ms-2">Activa</label></div>
+      </div>
+      {% if form.auto_create_defaults %}
+      <div class="col-12">
+        <div class="form-check p-3 border rounded bg-light">
+          {{ form.auto_create_defaults }}
+          <label class="form-check-label ms-2 fw-semibold">{{ form.auto_create_defaults.label }}</label>
+          <div class="hint small mt-1">{{ form.auto_create_defaults.help_text }}</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">Guardar bodega</button>
+      <a href="{% url 'warehouses:warehouse_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

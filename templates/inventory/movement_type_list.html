@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block page_header %}Clases de Movimiento{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Clases de movimiento <span class="badge bg-secondary ms-2">{{ object_list|length }}</span></h5>
+  <a href="{% url 'inventory:movement_type_create' %}" class="btn btn-primary btn-sm">+ Nueva clase</a>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light">
+      <tr><th>Código</th><th>Nombre</th><th>Naturaleza</th><th>Leyenda</th><th>Req. proveedor</th><th>Req. costo</th><th>Req. factura</th><th>Activo</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+    {% for o in object_list %}
+    <tr>
+      <td><span class="badge bg-secondary">{{ o.code }}</span></td>
+      <td>{{ o.name }}</td>
+      <td><span class="badge {% if o.nature == 'IN' %}bg-success{% elif o.nature == 'OUT' %}bg-danger{% else %}bg-secondary{% endif %}">{{ o.get_nature_display }}</span></td>
+      <td class="small text-muted">{{ o.legend|truncatechars:40|default:"—" }}</td>
+      <td class="text-center">{% if o.requires_supplier %}✓{% endif %}</td>
+      <td class="text-center">{% if o.requires_unit_cost %}✓{% endif %}</td>
+      <td class="text-center">{% if o.requires_invoice_number %}✓{% endif %}</td>
+      <td>{% if o.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+      <td><a href="{% url 'inventory:movement_type_update' o.pk %}" class="btn btn-outline-secondary btn-sm py-0">Editar</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9" class="text-center text-muted py-4">Sin clases. Ejecuta <code>python manage.py seed_movement_types</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

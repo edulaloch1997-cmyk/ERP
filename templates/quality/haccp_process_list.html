@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block page_header %}HACCP — Procesos y PCC{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Procesos HACCP</h5>
+  <div class="d-flex gap-2">
+    <a href="{% url 'quality:haccp_records' %}" class="btn btn-outline-primary btn-sm">📋 Ver registros</a>
+    <a href="{% url 'quality:haccp_records' %}?status=FAIL" class="btn btn-outline-danger btn-sm">⚠ Fuera límite</a>
+    <a href="{% url 'quality:haccp_create' %}" class="btn btn-primary btn-sm">+ Nuevo proceso</a>
+  </div>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Código</th><th>Proceso</th><th>PCC definidos</th><th>Activo</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for p in object_list %}
+    <tr>
+      <td class="fw-semibold">{{ p.code }}</td>
+      <td><a href="{% url 'quality:haccp_detail' p.pk %}">{{ p.name }}</a></td>
+      <td><span class="badge bg-primary">{{ p.ccps.count }} PCC</span></td>
+      <td>{% if p.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+      <td>
+        <a href="{% url 'quality:haccp_detail' p.pk %}" class="btn btn-outline-primary btn-sm">Ver PCC</a>
+        <a href="{% url 'quality:haccp_update' p.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Sin procesos HACCP. <a href="{% url 'quality:haccp_create' %}">Crear primero</a></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

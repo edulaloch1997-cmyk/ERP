@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block page_header %}Recetas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Recetas <span class="badge bg-secondary ms-2">{{ object_list|length }}</span></h5>
+  <a href="{% url 'recipes:recipe_create' %}" class="btn btn-primary btn-sm">+ Nueva receta</a>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead class="table-light"><tr><th>Código</th><th>Producto final</th><th>Versión</th><th>Activa</th><th>Componentes</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for o in object_list %}
+    <tr>
+      <td class="fw-semibold">{{ o.code }}</td>
+      <td><a href="{% url 'catalog:product_detail' o.product_id %}"><code>{{ o.product.internal_code }}</code></a> {{ o.product.name|truncatechars:30 }}</td>
+      <td><span class="badge bg-secondary">v{{ o.version }}</span></td>
+      <td>{% if o.active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+      <td>{{ o.lines.count }}</td>
+      <td class="d-flex gap-1">
+        <a href="{% url 'recipes:recipe_detail' o.pk %}" class="btn btn-outline-primary btn-sm py-0">Ver</a>
+        <a href="{% url 'recipes:recipe_update' o.pk %}" class="btn btn-outline-secondary btn-sm py-0">Editar</a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-center text-muted py-4">Sin recetas. <a href="{% url 'recipes:recipe_create' %}">Crear primera</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% with idx=row_idx %}
+<div class="lot-row {% if first %}first-row{% endif %}" data-row="{{ idx }}">
+  <div class="row g-2 align-items-end">
+    {# Hidden fields the VIEW reads #}
+    <input type="hidden" name="row_{{ idx }}_comp" value="{{ comp.component_id }}" class="r-comp" data-comp="{{ comp.component_id }}">
+    <input type="hidden" name="row_{{ idx }}_unit" value="{{ comp.unit_id }}">
+    <input type="hidden" name="row_{{ idx }}_wh"   class="r-hidden-wh" value="">
+    <input type="hidden" name="row_{{ idx }}_st"   class="r-hidden-st"
+           value="{% if comp.storage_id %}{{ comp.storage_id }}{% endif %}">
+    <input type="hidden" name="row_{{ idx }}_lot"  class="r-hidden-lot" value="">
+
+    {# Bodega — pre-selected from order.warehouse #}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Bodega</label>
+      <select class="form-select form-select-sm r-wh"
+              onchange="cor6nLoadStorages(this)"
+              data-row="{{ idx }}">
+        <option value="">—</option>
+        {% for wh in warehouses %}
+        <option value="{{ wh.pk }}"
+          {% if wh.pk == order.warehouse_id %}selected{% endif %}>
+          {{ wh.code }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {# Almacén — pre-selected from BOM line storage if set #}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Almacén</label>
+      <select class="form-select form-select-sm r-st"
+              onchange="cor6nUpdateSt(this); cor6nLoadLots(this)"
+              data-row="{{ idx }}">
+        <option value="">—</option>
+        {% for st in comp_storages %}
+        <option value="{{ st.pk }}"
+          {% if st.pk == comp.storage_id %}selected{% endif %}>
+          {{ st.code }} — {{ st.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {# Lote — loaded via AJAX #}
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Lote (FEFO)</label>
+      <select class="form-select form-select-sm r-lot"
+              onchange="cor6nSelectLot(this)"
+              data-row="{{ idx }}">
+        <option value="">— Elige almacén —</option>
+      </select>
+    </div>
+
+    {# Cantidad #}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Cantidad *</label>
+      <div class="input-group input-group-sm">
+        <input type="number" name="row_{{ idx }}_qty"
+               class="form-control r-qty"
+               step="0.001" min="0"
+               value="{{ comp.qty_pending|floatformat:3 }}"
+               placeholder="0.000">
+        <span class="input-group-text text-muted" style="font-size:.75rem">{{ comp.unit.code }}</span>
+      </div>
+      <div class="hint small">Pendiente: {{ comp.qty_pending|floatformat:3 }}</div>
+    </div>
+
+    {# Costo unit. (auto-filled) #}
+    <div class="col-md-2">
+      <label class="form-label small">Costo unit.</label>
+      <input type="number" name="row_{{ idx }}_cost"
+             class="form-control form-control-sm r-cost"
+             step="0.0001" readonly>
+    </div>
+
+    {% if not first %}
+    <div class="col-md-1 d-flex align-items-end">
+      <button type="button" class="btn btn-outline-danger btn-sm w-100 py-0"
+              onclick="this.closest('.lot-row').remove()">✕</button>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

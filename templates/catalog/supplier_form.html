@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar Proveedor {{ object.code }}{% else %}Nuevo Proveedor{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">{% if object %}Editar {{ object.code }}{% else %}Nuevo proveedor{% endif %}</h5>
+    <a href="{% url 'catalog:supplier_list' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <h6 class="text-muted mb-2" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em">Identificación</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><label class="form-label">Código *</label>{{ form.code }}{% if form.code.errors %}<div class="text-danger small">{{ form.code.errors }}</div>{% endif %}</div>
+      <div class="col-md-3"><label class="form-label">RUT / Tax ID *</label>{{ form.tax_id }}{% if form.tax_id.errors %}<div class="text-danger small">{{ form.tax_id.errors }}</div>{% endif %}</div>
+      <div class="col-md-4"><label class="form-label">Razón social *</label>{{ form.name }}</div>
+      <div class="col-md-2"><label class="form-label">Nombre corto</label>{{ form.short_name }}</div>
+      <div class="col-md-2"><label class="form-label">Tipo</label>{{ form.supplier_type }}</div>
+      <div class="col-md-2"><label class="form-label">País</label>{{ form.country }}</div>
+      <div class="col-md-2"><label class="form-label">Moneda</label>{{ form.currency }}</div>
+    </div>
+
+    <h6 class="text-muted mb-2" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em">Condiciones comerciales</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><label class="form-label">Condición de pago</label>{{ form.payment_terms }}</div>
+      <div class="col-md-2"><label class="form-label">Incoterm</label>{{ form.incoterm }}</div>
+      <div class="col-md-2"><label class="form-label">Plazo entrega (días)</label>{{ form.lead_time_days }}</div>
+    </div>
+
+    <h6 class="text-muted mb-2" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em">Contacto</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label">Contacto comercial</label>{{ form.contact_name }}</div>
+      <div class="col-md-3"><label class="form-label">Teléfono</label>{{ form.phone }}</div>
+      <div class="col-md-3"><label class="form-label">Correo</label>{{ form.email }}</div>
+      <div class="col-12"><label class="form-label">Dirección</label>{{ form.address }}</div>
+      <div class="col-12"><label class="form-label">Notas</label>{{ form.notes }}</div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Guardar proveedor</button>
+      <a href="{% url 'catalog:supplier_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

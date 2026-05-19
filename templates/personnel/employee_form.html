@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar empleado{% else %}Nuevo empleado{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:900px">
+  <h5 class="mb-3">{% if object %}Editar: {{ object.full_name }}{% else %}Nuevo empleado{% endif %}</h5>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% if form.errors %}<div class="alert alert-danger">{{ form.errors }}</div>{% endif %}
+
+    <div class="section-divider mb-2">Datos personales</div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label">Nombres *</label>{{ form.first_name }}</div>
+      <div class="col-md-4"><label class="form-label">Apellidos *</label>{{ form.last_name }}</div>
+      <div class="col-md-4"><label class="form-label">RUT *</label>{{ form.tax_id }}</div>
+      <div class="col-md-3"><label class="form-label">Fecha nacimiento</label>{{ form.birth_date }}</div>
+      <div class="col-md-3"><label class="form-label">Teléfono</label>{{ form.phone }}</div>
+      <div class="col-md-6"><label class="form-label">Email</label>{{ form.email }}</div>
+      <div class="col-md-8"><label class="form-label">Dirección</label>{{ form.address }}</div>
+      <div class="col-md-4"><label class="form-label">Foto</label>{{ form.photo }}</div>
+    </div>
+
+    <div class="section-divider mb-2">Información laboral</div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label">Cargo</label>{{ form.position }}</div>
+      <div class="col-md-4"><label class="form-label">Departamento</label>{{ form.department }}</div>
+      <div class="col-md-4"><label class="form-label">Bodega / Centro</label>{{ form.warehouse }}</div>
+      <div class="col-md-4"><label class="form-label">Supervisor directo</label>{{ form.supervisor }}</div>
+      <div class="col-md-4"><label class="form-label">Usuario sistema</label>{{ form.user }}</div>
+    </div>
+
+    <div class="section-divider mb-2">Contrato</div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><label class="form-label">Tipo contrato</label>{{ form.contract_type }}</div>
+      <div class="col-md-3"><label class="form-label">Fecha ingreso *</label>{{ form.hire_date }}</div>
+      <div class="col-md-3"><label class="form-label">Fecha término</label>{{ form.termination_date }}</div>
+      <div class="col-md-3"><label class="form-label">Sueldo base</label>{{ form.base_salary }}</div>
+      <div class="col-md-3"><label class="form-label">Estado</label>{{ form.status }}</div>
+      <div class="col-md-2 d-flex align-items-end gap-2 pb-1">{{ form.active }}<label class="form-check-label">Activo</label></div>
+    </div>
+
+    <div class="section-divider mb-2">Contacto de emergencia</div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><label class="form-label">Nombre contacto</label>{{ form.emergency_contact }}</div>
+      <div class="col-md-4"><label class="form-label">Teléfono</label>{{ form.emergency_phone }}</div>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-primary">Guardar empleado</button>
+      <a href="{% url 'personnel:employee_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

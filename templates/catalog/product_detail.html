@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block page_header %}MM03 — {{ object.internal_code }}{% endblock %}
+{% block extra_head %}
+<style>
+.mm-tab-nav{display:flex;gap:0;border-bottom:2px solid #d9e2ec;margin-bottom:1rem}
+.mm-tab-nav a{padding:.45rem .9rem;font-size:.85rem;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-2px}
+.mm-tab-nav a.active{color:#0d6efd;border-bottom-color:#0d6efd;font-weight:600}
+.mm-tab-nav a:hover:not(.active){background:#f4f7fb;border-radius:.3rem .3rem 0 0}
+.data-row{display:flex;padding:.35rem 0;border-bottom:1px solid #f0f4f8}
+.data-label{width:220px;flex-shrink:0;font-size:.82rem;color:var(--muted)}
+.data-value{font-size:.88rem;color:var(--text)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-9">
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="mb-1"><code>{{ object.internal_code }}</code> — {{ object.name }}</h5>
+          <span class="badge bg-secondary">{{ object.get_product_type_display }}</span>
+          <span class="badge bg-primary ms-1">{{ object.category }}</span>
+          {% if not object.active %}<span class="badge bg-danger ms-1">Inactivo</span>{% endif %}
+        </div>
+        <a href="{% url 'catalog:product_update' object.pk %}" class="btn btn-outline-secondary btn-sm">✏️ MM02 Editar</a>
+      </div>
+
+      {# Mini tab navigator for detail view #}
+      <div class="mm-tab-nav" id="mm-tabs">
+        <a href="#" class="active" data-tab="basic">Básico</a>
+        <a href="#" data-tab="purchase">Compras</a>
+        <a href="#" data-tab="mrp">MRP</a>
+        <a href="#" data-tab="accounting">Contabilidad</a>
+        <a href="#" data-tab="quality">Calidad</a>
+        <a href="#" data-tab="stock">Stock</a>
+        <a href="#" data-tab="movements">Movimientos</a>
+      </div>
+
+      <div id="tab-basic">
+        <div class="data-row"><div class="data-label">Descripción corta</div><div class="data-value">{{ object.name_short|default:"—" }}</div></div>
+        <div class="data-row"><div class="data-label">Código barras / EAN</div><div class="data-value">{{ object.barcode|default:"—" }}</div></div>
+        <div class="data-row"><div class="data-label">UoM base</div><div class="data-value">{{ object.unit }}</div></div>
+        <div class="data-row"><div class="data-label">UoM compra</div><div class="data-value">{{ object.unit_purchase|default:"—" }}</div></div>
+        <div class="data-row"><div class="data-label">Peso bruto / neto</div><div class="data-value">{{ object.weight_gross }} kg / {{ object.weight_net }} kg</div></div>
+      </div>
+
+      <div id="tab-purchase" style="display:none">
+        <div class="data-row"><div class="data-label">Grupo de compras</div><div class="data-value">{{ object.purchasing_group|default:"—" }}</div></div>
+        <div class="data-row"><div class="data-label">Plazo entrega (días)</div><div class="data-value">{{ object.lead_time_days }}</div></div>
+        <div class="data-row"><div class="data-label">Cant. mínima pedido</div><div class="data-value">{{ object.min_order_qty }}</div></div>
+        <div class="data-row"><div class="data-label">Tolerancia sobreentrega</div><div class="data-value">{{ object.overdelivery_tol }}%</div></div>
+        <div class="data-row"><div class="data-label">Tolerancia subentrega</div><div class="data-value">{{ object.underdelivery_tol }}%</div></div>
+        <div class="data-row"><div class="data-label">Proveedores habilitados</div><div class="data-value">{% for s in object.suppliers.all %}{{ s.code }} - {{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div></div>
+      </div>
+
+      <div id="tab-mrp" style="display:none">
+        <div class="data-row"><div class="data-label">Tipo MRP</div><div class="data-value">{{ object.get_mrp_type_display }}</div></div>
+        <div class="data-row"><div class="data-label">Aprovisionamiento</div><div class="data-value">{{ object.get_proc_type_display }}</div></div>
+        <div class="data-row"><div class="data-label">Punto de reorden</div><div class="data-value">{{ object.reorder_point }}</div></div>
+        <div class="data-row"><div class="data-label">Stock mínimo / máximo</div><div class="data-value">{{ object.min_stock }} / {{ object.max_stock }}</div></div>
+        <div class="data-row"><div class="data-label">Stock de seguridad</div><div class="data-value">{{ object.safety_stock }}</div></div>
+        <div class="data-row"><div class="data-label">Control por lote</div><div class="data-value">{% if object.controls_lot %}Sí{% else %}No{% endif %}</div></div>
+        <div class="data-row"><div class="data-label">Vida útil (días)</div><div class="data-value">{{ object.shelf_life_days }}</div></div>
+      </div>
+
+      <div id="tab-accounting" style="display:none">
+        <div class="data-row"><div class="data-label">Control de precio</div><div class="data-value"><strong>{{ object.price_control }}</strong> — {{ object.get_price_control_display }}</div></div>
+        <div class="data-row"><div class="data-label">Precio estándar</div><div class="data-value">${{ object.standard_cost|floatformat:4 }}</div></div>
+        <div class="data-row"><div class="data-label">Precio medio móvil</div><div class="data-value">${{ object.moving_avg_price|floatformat:4 }}</div></div>
+        <div class="data-row"><div class="data-label">Último precio compra</div><div class="data-value">${{ object.last_purchase_price|floatformat:4 }}</div></div>
+        <div class="data-row"><div class="data-label">Precio de venta</div><div class="data-value">${{ object.sale_price|floatformat:4 }}</div></div>
+        <div class="data-row"><div class="data-label">IVA</div><div class="data-value">{{ object.tax_rate }}%</div></div>
+        <div class="data-row"><div class="data-label">Clase de valoración</div><div class="data-value">{{ object.valuation_class|default:"—" }}</div></div>
+      </div>
+
+      <div id="tab-quality" style="display:none">
+        <div class="data-row"><div class="data-label">Control calidad</div><div class="data-value">{% if object.qm_active %}Activo{% else %}Inactivo{% endif %}</div></div>
+        <div class="data-row"><div class="data-label">Tipo de inspección</div><div class="data-value">{{ object.qm_inspection_type|default:"—" }}</div></div>
+        <div class="data-row"><div class="data-label">Requiere certificado</div><div class="data-value">{% if object.certificate_required %}Sí{% else %}No{% endif %}</div></div>
+      </div>
+
+      <div id="tab-stock" style="display:none">
+        <div class="d-flex justify-content-between mb-2">
+          <div class="hint">Stock total: <strong>{{ total_stock }}</strong> {{ object.unit }}</div>
+          {% if object.min_stock > 0 and total_stock < object.min_stock %}
+          <span class="badge bg-danger">⚠ Bajo stock mínimo ({{ object.min_stock }})</span>
+          {% endif %}
+        </div>
+        <table class="table table-sm">
+          <thead><tr><th>Bodega</th><th>Almacén</th><th>Ubicación</th><th>Lote</th><th>Vencimiento</th><th>Estado lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo unit.</th></tr></thead>
+          <tbody>
+          {% for sb in stock %}
+          <tr {% if sb.lot.is_expired %}class="table-danger"{% endif %}>
+            <td>{{ sb.warehouse.code }}</td><td>{{ sb.storage.code }}</td><td>{{ sb.location.code }}</td>
+            <td><code>{{ sb.lot.lot_number }}</code></td><td>{{ sb.lot.expiry_date }}</td>
+            <td><span class="badge {% if sb.lot.status == 'AVAILABLE' %}bg-success{% elif sb.lot.status == 'EXPIRED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ sb.lot.get_status_display }}</span></td>
+            <td class="text-end fw-semibold">{{ sb.quantity }}</td>
+            <td class="text-end">${{ sb.unit_cost|floatformat:4 }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="8" class="text-muted text-center">Sin stock</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div id="tab-movements" style="display:none">
+        <table class="table table-sm">
+          <thead><tr><th>Documento</th><th>Fecha</th><th>Clase mov.</th><th>Lote</th><th class="text-end">Cantidad</th><th>Referencia</th></tr></thead>
+          <tbody>
+          {% for m in last_movements %}
+          <tr>
+            <td><code>{{ m.material_document_number }}</code></td>
+            <td>{{ m.posting_date }}</td>
+            <td><span class="badge bg-secondary">{{ m.movement_type.code }}</span></td>
+            <td><code>{{ m.lot.lot_number }}</code></td>
+            <td class="text-end {% if m.movement_type.nature == 'OUT' %}text-danger{% elif m.movement_type.nature == 'IN' %}text-success{% endif %}">
+              {% if m.movement_type.nature == 'OUT' %}-{% endif %}{{ m.quantity }}
+            </td>
+            <td class="small text-muted">{{ m.reference|default:"—" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="6" class="text-muted text-center">Sin movimientos</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        <a href="/reportes/movements/?q={{ object.internal_code }}" class="btn btn-outline-primary btn-sm mt-2">Ver todos los movimientos (MB51)</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card-soft p-3 mb-2">
+      <strong class="d-block mb-2 small">Acciones rápidas</strong>
+      <div class="d-grid gap-1">
+        <a href="{% url 'catalog:product_update' object.pk %}?tab=basic" class="btn btn-outline-secondary btn-sm">MM02 — Editar básico</a>
+        <a href="{% url 'catalog:product_update' object.pk %}?tab=purchase" class="btn btn-outline-secondary btn-sm">MM02 — Editar compras</a>
+        <a href="{% url 'catalog:product_update' object.pk %}?tab=mrp" class="btn btn-outline-secondary btn-sm">MM02 — Editar MRP</a>
+        <a href="{% url 'catalog:product_update' object.pk %}?tab=accounting" class="btn btn-outline-secondary btn-sm">MM02 — Editar contabilidad</a>
+        <hr class="my-1">
+        <a href="/inventory/movements/create/?product={{ object.pk }}" class="btn btn-outline-primary btn-sm">MIGO — Movimiento</a>
+        <a href="/reportes/stock/?q={{ object.internal_code }}" class="btn btn-outline-primary btn-sm">MB52 — Ver stock</a>
+        <a href="/reportes/movements/?q={{ object.internal_code }}" class="btn btn-outline-primary btn-sm">MB51 — Ver movimientos</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('#mm-tabs a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('#mm-tabs a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('[id^="tab-"]').forEach(d => d.style.display = 'none');
+    document.getElementById('tab-' + a.dataset.tab).style.display = '';
+  });
+});
+</script>
+{% endblock %}

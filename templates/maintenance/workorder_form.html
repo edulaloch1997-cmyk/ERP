@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block page_header %}{% if object %}Editar OT {{ object.code }}{% else %}Nueva Orden de Trabajo{% endif %}{% endblock %}
+{% block content %}
+<div class="card-soft p-4" style="max-width:750px">
+  <h5 class="mb-3">{% if object %}OT {{ object.code }}{% else %}Nueva Orden de Trabajo (IW31){% endif %}</h5>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Activo *</label>
+        {{ form.asset }}{% if form.asset.errors %}<div class="text-danger small">{{ form.asset.errors }}</div>{% endif %}
+        {% if not form.asset.field.queryset.exists %}
+          <div class="alert alert-warning small mt-1">No hay activos. <a href="{% url 'fixed_assets:create' %}">Crear activo →</a></div>
+        {% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Plan de mantención</label>
+        {{ form.plan }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Código OT</label>
+        {{ form.code }}
+        {% if form.code.help_text %}<div class="hint small">{{ form.code.help_text }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Fecha programada</label>
+        {{ form.scheduled_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Fecha ejecución</label>
+        {{ form.executed_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Tipo de mantención *</label>
+        {{ form.maintenance_type }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Estado</label>
+        {{ form.status }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Costo estimado</label>
+        {{ form.estimated_cost }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Costo real</label>
+        {{ form.real_cost }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Descripción / Trabajo a realizar</label>
+        {{ form.description }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Checklist de ejecución</label>
+        {{ form.checklist_text }}
+        <div class="hint small">Ingresa cada paso en una línea separada</div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Guardar</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

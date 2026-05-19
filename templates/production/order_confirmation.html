@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+{% block page_header %}COR6N — {{ object.number }}{% endblock %}
+{% block extra_head %}
+<style>
+.comp-block{background:#f8fafc;border:1px solid #e2e8f0;border-radius:.5rem;padding:.75rem 1rem;margin-bottom:.75rem}
+.comp-header{font-weight:600;font-size:.88rem;margin-bottom:.5rem}
+.lot-row{background:#fff;border:1px solid #dce6f0;border-radius:.4rem;padding:.5rem .75rem;margin-bottom:.35rem}
+select.loading{opacity:.5}
+</style>
+{% endblock %}
+{% block content %}
+<div class="card-soft p-4">
+  <h5 class="mb-1">COR6N — Confirmar consumo de materias primas</h5>
+  <div class="text-muted small mb-3">
+    OP: <strong>{{ object.number }}</strong> · PT: {{ object.product.internal_code }} — {{ object.product.name }} ·
+    Cantidad planificada: <strong>{{ object.target_qty }} {{ object.unit }}</strong>
+  </div>
+
+  <div class="alert alert-info small mb-3">
+    💡 Para cada componente: selecciona bodega → almacén → se cargan automáticamente los lotes disponibles con su stock y costo.
+    Puedes agregar múltiples lotes por componente con el botón <strong>+</strong>.
+  </div>
+
+  <form method="post" id="conf-form">
+    {% csrf_token %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <label class="form-label">Fecha confirmación *</label>
+        <input type="date" name="confirmation_date" class="form-control" value="{{ today }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Notas</label>
+        <input type="text" name="notes" class="form-control" placeholder="Observaciones…">
+      </div>
+    </div>
+
+    <div id="all-components">
+    {% for cr in comp_rows %}
+    <div class="comp-block">
+      <div class="comp-header d-flex justify-content-between align-items-center">
+        <div>
+          <code>{{ cr.comp.component.internal_code }}</code> — {{ cr.comp.component.name }}
+          <span class="badge bg-secondary ms-2">
+            Plan: {{ cr.comp.qty_planned|floatformat:3 }} ·
+            Consumido: {{ cr.comp.qty_issued|floatformat:3 }} ·
+            Pendiente: <strong>{{ cr.comp.qty_pending|floatformat:3 }}</strong> {{ cr.comp.unit.code }}
+          </span>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm py-0"
+                onclick="addLotRow(this, '{{ cr.comp.component.pk }}', '{{ cr.comp.unit_id }}', {{ cr.comp.qty_pending|floatformat:3 }})">
+          + lote adicional
+        </button>
+      </div>
+
+      <div class="lot-rows-container" data-comp="{{ cr.comp.component.pk }}" data-unit="{{ cr.comp.unit_id }}">
+        {# First row pre-loaded with stock data #}
+        {% include 'production/_conf_lot_row.html' with row_idx=forloop.counter0 comp=cr.comp comp_storages=cr.comp_storages first=True %}
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+
+    {# PT Receipt section #}
+    <div class="card-soft p-3 mt-3 border-success" style="border-color:#86efac!important">
+      <strong class="d-block mb-2 text-success">📦 Entrada de producto terminado (CORT)</strong>
+      <div class="hint small mb-2">Se genera automáticamente al confirmar. Ajusta si necesitas una cantidad diferente.</div>
+      <div class="row g-2">
+        <div class="col-md-3">
+          <label class="form-label small">Cantidad PT a recibir</label>
+          <input type="number" name="receipt_qty" class="form-control form-control-sm"
+                 step="0.001" min="0" value="{{ object.pending_qty|floatformat:3 }}"
+                 placeholder="{{ object.pending_qty|floatformat:3 }}">
+          <div class="hint small">{{ object.unit.code }}</div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Vencimiento PT</label>
+          <input type="date" name="receipt_expiry" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">Almacén destino PT</label>
+          <select name="receipt_storage" class="form-select form-select-sm">
+            <option value="">— Primer almacén disponible —</option>
+            {% for st in storages_available %}
+            <option value="{{ st.pk }}">{{ st.code }} — {{ st.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <div class="hint small p-2 bg-light rounded mt-1">
+            N° lote PT se asigna automáticamente:<br>
+            <code>{{ object.product.internal_code }}-YYYYMMDD</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-primary px-4"
+              onclick="return confirm('¿Confirmar? Se contabilizarán consumos de MP (261) y entrada de PT (105).')">
+        ✓ Notificar OP — consumos + PT
+      </button>
+      <a href="{% url 'production:order_detail' object.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+{# Hidden template for dynamic rows #}
+<template id="lot-row-tpl">
+  <div class="lot-row mt-2 dynamic-row">
+    <div class="row g-2 align-items-end">
+      <input type="hidden" class="r-comp" name="">
+      <input type="hidden" class="r-unit" name="">
+      <div class="col-md-2">
+        <label class="form-label small">Bodega</label>
+        <select class="form-select form-select-sm r-wh" onchange="cor6nLoadStorages(this)">
+          <option value="">—</option>
+          {% for wh in warehouses %}<option value="{{ wh.pk }}">{{ wh.code }} — {{ wh.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Almacén</label>
+        <select class="form-select form-select-sm r-st" onchange="cor6nLoadLots(this)">
+          <option value="">—</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Lote (FEFO)</label>
+        <select class="form-select form-select-sm r-lot" onchange="cor6nFillCost(this)">
+          <option value="">— Seleccionar lote —</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Cantidad</label>
+        <input type="number" class="form-control form-control-sm r-qty" step="0.001" min="0" placeholder="0.000">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Costo unit.</label>
+        <input type="number" class="form-control form-control-sm r-cost" step="0.0001" readonly>
+      </div>
+      <div class="col-md-1 d-flex align-items-end">
+        <button type="button" class="btn btn-outline-danger btn-sm w-100 py-0" onclick="this.closest('.lot-row').remove()">✕</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+// ── Helpers ──────────────────────────────────────────────────────────────
+async function apiGet(url) {
+  const r = await fetch(url);
+  return r.json();
+}
+
+function rowOf(el) { return el.closest('.lot-row'); }
+
+function getHidden(row, cls) { return row.querySelector(cls); }
+
+// ── When warehouse changes: reload storages with stock ───────────────────
+async function cor6nLoadStorages(whSel) {
+  const row   = rowOf(whSel);
+  const compId = row.querySelector('.r-comp')?.value;
+  const whId   = whSel.value;
+  const stSel  = row.querySelector('.r-st');
+  const lotSel = row.querySelector('.r-lot');
+
+  // Update hidden wh
+  const whHid = getHidden(row, '.r-hidden-wh');
+  if (whHid) whHid.value = whId;
+
+  stSel.innerHTML  = '<option value="">— Cargando… —</option>';
+  lotSel.innerHTML = '<option value="">— Elige almacén —</option>';
+  if (!whId || !compId) { stSel.innerHTML = '<option value="">—</option>'; return; }
+
+  const d = await apiGet(`/inventory/migo/storages2/?wh=${whId}&product=${compId}&nature=OUT`);
+  stSel.innerHTML = '<option value="">— Almacén —</option>';
+  (d.storages || []).forEach(s => stSel.add(new Option(`${s.code} — ${s.name}`, s.id)));
+  if (d.storages?.length === 1) {
+    stSel.value = d.storages[0].id;
+    cor6nUpdateSt(stSel);
+    await cor6nLoadLots(stSel);
+  }
+}
+
+// ── Update hidden st field when storage changes ──────────────────────────
+function cor6nUpdateSt(stSel) {
+  const row   = rowOf(stSel);
+  const stHid = getHidden(row, '.r-hidden-st');
+  if (stHid) stHid.value = stSel.value;
+}
+
+// ── Load lots with stock in the selected storage ─────────────────────────
+async function cor6nLoadLots(stSel) {
+  const row    = rowOf(stSel);
+  const compId = row.querySelector('.r-comp')?.value;
+  const whSel  = row.querySelector('.r-wh');
+  const whId   = whSel?.value;
+  const stId   = stSel.value;
+  const lotSel = row.querySelector('.r-lot');
+
+  const stHid = getHidden(row, '.r-hidden-st');
+  if (stHid) stHid.value = stId;
+  const whHid = getHidden(row, '.r-hidden-wh');
+  if (whHid) whHid.value = whId || '';
+
+  if (!stId || !compId) {
+    lotSel.innerHTML = '<option value="">— Elige almacén primero —</option>';
+    return;
+  }
+
+  lotSel.innerHTML = '<option value="">— Cargando lotes… —</option>';
+  const url = `/inventory/migo/lots2/?product=${compId}&wh=${whId || ''}&storage=${stId}&nature=OUT`;
+  const d   = await apiGet(url);
+  const lots = d.lots || [];
+
+  if (lots.length === 0) {
+    lotSel.innerHTML = '<option value="">— Sin stock en este almacén —</option>';
+    return;
+  }
+
+  lotSel.innerHTML = '<option value="">— Seleccionar lote (FEFO) —</option>';
+  lots.forEach(l => {
+    const o = new Option(
+      `${l.lot_number} | ${parseFloat(l.qty).toFixed(3)} disp. | Venc: ${l.expiry}`,
+      l.id
+    );
+    o.dataset.cost = l.unit_cost;
+    lotSel.add(o);
+  });
+
+  // Auto-select first (FEFO)
+  if (lots.length >= 1) {
+    lotSel.value = lots[0].id;
+    cor6nSelectLot(lotSel);
+  }
+}
+
+// ── When lot is selected: fill cost + update hidden lot field ─────────────
+function cor6nSelectLot(lotSel) {
+  const row    = rowOf(lotSel);
+  const opt    = lotSel.options[lotSel.selectedIndex];
+  const lotHid = getHidden(row, '.r-hidden-lot');
+  const costIn = row.querySelector('.r-cost');
+  if (lotHid) lotHid.value = lotSel.value || '';
+  if (costIn && opt?.dataset.cost) costIn.value = parseFloat(opt.dataset.cost).toFixed(4);
+}
+
+// ── On page load: auto-load lots for rows that already have a storage ─────
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.lot-row').forEach(row => {
+    const stSel  = row.querySelector('.r-st');
+    const whSel  = row.querySelector('.r-wh');
+    if (stSel && stSel.value) {
+      // Update hidden wh
+      const whHid = row.querySelector('.r-hidden-wh');
+      if (whHid && whSel) whHid.value = whSel.value;
+      cor6nLoadLots(stSel);
+    }
+  });
+});
+
+// ── Add additional lot row ─────────────────────────────────────────────────
+let rowCounter = 2000;
+function addLotRow(btn, compId, unitId, suggestedQty) {
+  const container = btn.closest('.comp-block').querySelector('.lot-rows-container');
+  const tpl       = document.getElementById('lot-row-tpl').content.cloneNode(true);
+  const row       = tpl.querySelector('.lot-row');
+  const idx       = rowCounter++;
+
+  row.dataset.row = idx;
+  row.querySelector('.r-comp').name  = `row_${idx}_comp`;
+  row.querySelector('.r-comp').value = compId;
+  row.querySelector('.r-comp').dataset.comp = compId;
+  row.querySelector('.r-unit').name  = `row_${idx}_unit`;
+  row.querySelector('.r-unit').value = unitId;
+
+  // Hidden fields
+  ['wh','st','lot'].forEach(f => {
+    const h = row.querySelector(`.r-hidden-${f}`);
+    if (h) h.name = `row_${idx}_${f}`;
+  });
+
+  // Visible selects
+  const whSel  = row.querySelector('.r-wh');
+  const stSel  = row.querySelector('.r-st');
+  const lotSel = row.querySelector('.r-lot');
+  const qtyIn  = row.querySelector('.r-qty');
+
+  if (whSel)  whSel.addEventListener('change', () => cor6nLoadStorages(whSel));
+  if (stSel)  stSel.addEventListener('change', () => { cor6nUpdateSt(stSel); cor6nLoadLots(stSel); });
+  if (lotSel) lotSel.addEventListener('change', () => cor6nSelectLot(lotSel));
+  if (qtyIn)  { qtyIn.name = `row_${idx}_qty`; qtyIn.value = suggestedQty || ''; }
+
+  const costIn = row.querySelector('.r-cost');
+  if (costIn) costIn.name = `row_${idx}_cost`;
+
+  container.appendChild(tpl);
+}
+</script>
+{% endblock %}

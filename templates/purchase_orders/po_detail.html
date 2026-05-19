@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block page_header %}ME23N — OC {{ object.number }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+
+    <div class="card-soft p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="mb-1">{{ object.number }}</h5>
+          <div class="text-muted small">Proveedor: <strong>{{ object.supplier }}</strong> · Bodega: <strong>{{ object.warehouse }}</strong></div>
+          <div class="text-muted small">Creado: {{ object.created_at|date:"d/m/Y H:i" }} por {{ object.created_by }}</div>
+        </div>
+        <span class="badge fs-6 {% if object.status == 'RECEIVED' %}bg-success{% elif object.status == 'CANCELLED' %}bg-danger{% elif object.status == 'PARTIAL' %}bg-warning text-dark{% elif object.status == 'SENT' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+          {{ object.get_status_display }}
+        </span>
+      </div>
+      <div class="row g-3 small">
+        <div class="col-sm-4"><div class="hint">Fecha OC</div>{{ object.order_date }}</div>
+        <div class="col-sm-4"><div class="hint">Fecha esperada</div>{{ object.expected_date|default:"—" }}</div>
+        <div class="col-sm-4"><div class="hint">Total OC</div><strong>${{ object.total|floatformat:2 }}</strong></div>
+        {% if object.notes %}<div class="col-12"><div class="hint">Notas</div>{{ object.notes }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Posiciones</strong>
+        <span class="badge bg-secondary">{{ object.lines.count }}</span>
+      </div>
+      <table class="table table-sm table-hover">
+        <thead class="table-light">
+          <tr><th>Pos.</th><th>Material</th><th>Descripción</th>
+              <th class="text-end">Pedido</th><th class="text-end">Recibido</th>
+              <th class="text-end">Pendiente</th><th class="text-end">Precio</th>
+              <th class="text-end">Subtotal</th>
+              {% if object.status == 'DRAFT' %}<th></th>{% endif %}</tr>
+        </thead>
+        <tbody>
+        {% for line in object.lines.all %}
+        <tr {% if line.pending_quantity <= 0 %}class="table-success"{% endif %}>
+          <td class="text-muted small">{{ forloop.counter }}</td>
+          <td><code>{{ line.product.internal_code }}</code></td>
+          <td>{{ line.product.name|truncatechars:35 }}<div class="hint" style="font-size:.75rem">{{ line.product.unit }}</div></td>
+          <td class="text-end">{{ line.quantity_ordered }}</td>
+          <td class="text-end {% if line.quantity_received > 0 %}text-success{% endif %}">{{ line.quantity_received }}</td>
+          <td class="text-end {% if line.pending_quantity > 0 %}text-warning fw-semibold{% endif %}">{{ line.pending_quantity }}</td>
+          <td class="text-end">${{ line.unit_price|floatformat:4 }}</td>
+          <td class="text-end fw-semibold">${{ line.subtotal|floatformat:2 }}</td>
+          {% if object.status == 'DRAFT' %}
+          <td>
+            <form method="post" class="d-inline">{% csrf_token %}
+              <input type="hidden" name="action" value="delete_line">
+              <input type="hidden" name="line_id" value="{{ line.pk }}">
+              <button class="btn btn-outline-danger btn-sm py-0 px-1" onclick="return confirm('¿Eliminar?')">✕</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-3">Sin posiciones. Agrega materiales abajo.</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="7" class="text-end fw-semibold">Total OC:</td>
+            <td class="text-end fw-bold">${{ object.total|floatformat:2 }}</td>
+            {% if object.status == 'DRAFT' %}<td></td>{% endif %}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    {# Agregar posición — solo en borrador #}
+    {% if object.status == 'DRAFT' %}
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-3">➕ Agregar posición</strong>
+      <form method="post" id="add-line-form">
+        {% csrf_token %}<input type="hidden" name="action" value="add_line">
+        {% if add_line_error %}<div class="alert alert-danger small">{{ add_line_error }}</div>{% endif %}
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label small">Material *</label>
+            <div class="input-group input-group-sm">
+              <input type="text" id="po_product_search" class="form-control mat-search-input"
+                     placeholder="Escribe código o nombre…" autocomplete="off"
+                     data-field-id="po_product" data-types="MP,IN,EN,RE,SV,RE">
+              <span class="input-group-text bg-white" style="cursor:pointer" onclick="clearPicker('po_product')">✕</span>
+            </div>
+            <input type="hidden" name="product" id="po_product_id">
+            <div id="po_product_dropdown" class="mat-dropdown shadow-sm"
+                 style="display:none;position:absolute;z-index:1050;background:#fff;
+                        border:1px solid #d0dae8;border-radius:.4rem;max-height:220px;
+                        overflow-y:auto;min-width:320px;font-size:.82rem"></div>
+            <div id="po_product_badge" class="mt-1" style="display:none">
+              <span class="badge bg-light text-dark border" style="font-size:.78rem" id="po_product_label"></span>
+            </div>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Cantidad *</label>
+            {{ line_form.quantity_ordered }}
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Precio unitario</label>
+            {{ line_form.unit_price }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small">Notas</label>
+            {{ line_form.notes }}
+          </div>
+          <div class="col-md-1 d-flex align-items-end">
+            <button class="btn btn-primary btn-sm w-100">+</button>
+          </div>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if object.receipts.exists %}
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2">Historial de recepciones (MIGO)</strong>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Fecha</th><th>Factura</th><th>Guía</th><th>Creado por</th></tr></thead>
+        <tbody>
+        {% for r in object.receipts.all %}
+        <tr><td>{{ r.receipt_date }}</td><td>{{ r.invoice_number|default:"—" }}</td><td>{{ r.delivery_note|default:"—" }}</td><td>{{ r.created_by }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-soft p-3 mb-3">
+      <strong class="d-block mb-3">Acciones</strong>
+      <div class="d-grid gap-2">
+        {% if object.status == 'DRAFT' %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="send">
+            <button class="btn btn-success w-100">📤 Enviar a proveedor</button></form>
+          <a href="{% url 'purchase_orders:po_update' object.pk %}" class="btn btn-outline-secondary">✏️ Editar cabecera</a>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel">
+            <button class="btn btn-outline-danger w-100" onclick="return confirm('¿Anular OC?')">✕ Anular</button></form>
+        {% elif object.status == 'SENT' or object.status == 'PARTIAL' %}
+          <a href="{% url 'inventory:migo' %}?txn=101_po&pre_ref_num={{ object.number }}" class="btn btn-primary w-100">📥 MIGO — Recibir</a>
+          {% if object.status == 'PARTIAL' %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">
+            <button class="btn btn-outline-success w-100 btn-sm"
+                    onclick="return confirm('¿Cerrar OC con recepción parcial? Las posiciones pendientes quedarán sin recibir.')">
+              🔒 Cerrar OC (recepción parcial)
+            </button>
+          </form>
+          {% endif %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel">
+            <button class="btn btn-outline-danger w-100" onclick="return confirm('¿Anular OC?')">✕ Anular</button></form>
+        {% elif object.status == 'RECEIVED' %}
+          <div class="alert alert-success text-center py-2 small mb-0">✓ OC recibida completamente</div>
+        {% else %}
+          <div class="alert alert-secondary text-center py-2 small mb-0">{{ object.get_status_display }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-soft p-3">
+      <strong class="d-block mb-2 small">Estado posiciones</strong>
+      {% for line in object.lines.all %}
+      <div class="d-flex justify-content-between small border-bottom py-1">
+        <span>{{ line.product.internal_code }} — {{ line.product.name|truncatechars:20 }}</span>
+        <span class="{% if line.pending_quantity <= 0 %}text-success{% elif line.quantity_received > 0 %}text-warning{% else %}text-muted{% endif %}">
+          {{ line.quantity_received }}/{{ line.quantity_ordered }}
+        </span>
+      </div>
+      {% empty %}<div class="text-muted small">Sin posiciones</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

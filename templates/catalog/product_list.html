@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block page_header %}MM60 — Maestro de Materiales{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Maestro de Materiales <span class="badge bg-secondary ms-2">{{ paginator.count }} materiales</span></h5>
+  <a href="{% url 'catalog:product_create' %}" class="btn btn-primary btn-sm">+ MM01 Crear material</a>
+</div>
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-5"><input name="q" class="form-control form-control-sm" placeholder="Código, descripción o EAN…" value="{{ q }}"></div>
+    <div class="col-md-3">
+      <select name="type" class="form-select form-select-sm">
+        <option value="">Todos los tipos</option>
+        {% for v,l in type_choices %}<option value="{{ v }}" {% if v == type %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Filtrar</button></div>
+  </form>
+</div>
+<div class="card-soft">
+  <table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Cód. material</th><th>Descripción</th><th>Tipo</th><th>Grupo mat.</th><th>UoM</th><th>Ctrl. precio</th><th>Precio est.</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for p in object_list %}
+    <tr>
+      <td><a href="{% url 'catalog:product_detail' p.pk %}" class="fw-semibold"><code>{{ p.internal_code }}</code></a></td>
+      <td>{{ p.name }}</td>
+      <td><span class="badge bg-secondary">{{ p.get_product_type_display }}</span></td>
+      <td>{{ p.category.name }}</td>
+      <td>{{ p.unit.code }}</td>
+      <td><span class="badge {% if p.price_control == 'S' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">{{ p.price_control }}</span></td>
+      <td class="text-end">${{ p.standard_cost|floatformat:2 }}</td>
+      <td>{% if p.active %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
+      <td>
+        <a href="{% url 'catalog:product_detail' p.pk %}" class="btn btn-outline-primary btn-sm">MM03</a>
+        <a href="{% url 'catalog:product_update' p.pk %}" class="btn btn-outline-secondary btn-sm">MM02</a>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No hay materiales. <a href="{% url 'catalog:product_create' %}">Crear con MM01</a></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if is_paginated %}
+<nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+  {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&type={{ type }}">‹</a></li>{% endif %}
+  <li class="page-item active"><span class="page-link">{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span></li>
+  {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&type={{ type }}">›</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

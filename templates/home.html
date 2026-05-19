@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block page_header %}Inicio — Panel de control{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card-soft p-3">
+    <div class="hint small mb-1">Movimientos hoy</div>
+    <div style="font-size:1.6rem;font-weight:700">{{ movement_count|default:"—" }}</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="card-soft p-3">
+    <div class="hint small mb-1">Posiciones con stock</div>
+    <div style="font-size:1.6rem;font-weight:700">{{ stock_count|default:"—" }}</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="card-soft p-3">
+    <div class="hint small mb-1">Lotes vencidos con stock</div>
+    <div style="font-size:1.6rem;font-weight:700;{% if expired_lots %}color:var(--danger){% endif %}">{{ expired_lots|default:"0" }}</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="card-soft p-3">
+    <div class="hint small mb-1">Inventarios abiertos</div>
+    <div style="font-size:1.6rem;font-weight:700">{{ inventory_docs_open|default:"0" }}</div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card-soft p-3">
+      <div class="section-divider mb-2">Accesos rápidos</div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'inventory:migo' %}" class="btn btn-outline-primary btn-sm">📥 MIGO</a>
+        <a href="/compras/new/" class="btn btn-outline-primary btn-sm">🛒 Nueva OC</a>
+        <a href="{% url 'transfers:transfer_create' %}" class="btn btn-outline-primary btn-sm">🔄 Traslado</a>
+        <a href="/catalog/products/new/" class="btn btn-outline-secondary btn-sm">📦 Crear material</a>
+        <a href="/reportes/stock/" class="btn btn-outline-secondary btn-sm">📊 MB52</a>
+        <a href="/reportes/expiry/" class="btn btn-outline-secondary btn-sm">⏰ Vencimientos</a>
+        <a href="{% url 'quality:pending_validation' %}" class="btn btn-outline-secondary btn-sm">⏳ Validaciones</a>
+        <a href="{% url 'maintenance:gantt' %}" class="btn btn-outline-secondary btn-sm">📅 Gantt</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-soft p-3">
+      <div class="section-divider mb-2">T-Codes frecuentes</div>
+      <div class="row g-1" style="font-size:.8rem">
+        <div class="col-6"><a href="{% url 'inventory:migo' %}" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">MIGO</code> Entrada mercancías</a></div>
+        <div class="col-6"><a href="/compras/new/" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">ME21N</code> Crear OC</a></div>
+        <div class="col-6"><a href="/reportes/stock/" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">MB52</code> Ver stock</a></div>
+        <div class="col-6"><a href="/reportes/movements/" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">MB51</code> Ver movimientos</a></div>
+        <div class="col-6"><a href="{% url 'production:bom_create' %}" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">CS01</code> Nueva BOM</a></div>
+        <div class="col-6"><a href="{% url 'production:order_create' %}" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">COR1</code> Nueva OP</a></div>
+        <div class="col-6"><a href="{% url 'maintenance:workorder-create' %}" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">IW31</code> Nueva OT</a></div>
+        <div class="col-6"><a href="{% url 'quality:form_list' %}" class="d-flex gap-1 text-decoration-none py-1 hint"><code style="font-size:.72rem;background:#f0f4f8;padding:1px 5px;border-radius:3px">QM</code> Formularios calidad</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

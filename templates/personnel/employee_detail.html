@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block page_header %}{{ object.employee_code }} — {{ object.full_name }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+
+  {# ── LEFT: Info personal ── #}
+  <div class="col-lg-4">
+    <div class="card-soft p-4 mb-3">
+      {% if object.photo %}
+      <div class="text-center mb-3">
+        <img src="{{ object.photo.url }}" class="rounded-circle" style="width:80px;height:80px;object-fit:cover">
+      </div>
+      {% endif %}
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <div class="fw-semibold fs-6">{{ object.last_name }}, {{ object.first_name }}</div>
+          <div class="hint small"><code>{{ object.employee_code }}</code> · {{ object.tax_id }}</div>
+        </div>
+        <span class="badge {% if object.status == 'ACTIVE' %}bg-success{% elif object.status == 'TERMINATED' %}bg-danger{% elif object.status == 'LEAVE' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+          {{ object.get_status_display }}
+        </span>
+      </div>
+      <table class="table table-sm small mb-2">
+        <tr><th class="hint" style="width:45%">Cargo</th><td>{{ object.position|default:"—" }}</td></tr>
+        <tr><th class="hint">Departamento</th><td>{{ object.department|default:"—" }}</td></tr>
+        <tr><th class="hint">Bodega</th><td>{% if object.warehouse %}<span class="badge bg-secondary">{{ object.warehouse.code }}</span> {{ object.warehouse.name }}{% else %}—{% endif %}</td></tr>
+        <tr><th class="hint">Supervisor</th><td>{{ object.supervisor|default:"—" }}</td></tr>
+        <tr><th class="hint">Contrato</th><td>{{ object.get_contract_type_display }}</td></tr>
+        <tr><th class="hint">Ingreso</th><td>{{ object.hire_date }}</td></tr>
+        {% if object.termination_date %}<tr><th class="hint">Término</th><td>{{ object.termination_date }}</td></tr>{% endif %}
+        <tr><th class="hint">Email</th><td>{{ object.email|default:"—" }}</td></tr>
+        <tr><th class="hint">Teléfono</th><td>{{ object.phone|default:"—" }}</td></tr>
+        <tr><th class="hint">Emergencia</th><td>{{ object.emergency_contact|default:"—" }}<br><small>{{ object.emergency_phone }}</small></td></tr>
+        <tr><th class="hint">Usuario sistema</th><td>{% if object.user %}<code>{{ object.user.username }}</code>{% else %}—{% endif %}</td></tr>
+      </table>
+      <div class="d-flex gap-2">
+        <a href="{% url 'personnel:employee_update' object.pk %}" class="btn btn-primary btn-sm">✏️ Editar</a>
+        <a href="{% url 'personnel:employee_list' %}" class="btn btn-outline-secondary btn-sm">← Lista</a>
+      </div>
+    </div>
+  </div>
+
+  {# ── RIGHT: Documents + EPP ── #}
+  <div class="col-lg-8">
+
+    {# Documents #}
+    <div class="card-soft p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <strong>📄 Documentos ({{ documents|length }})</strong>
+      </div>
+
+      {% if documents %}
+      <table class="table table-sm mb-3" style="font-size:.82rem">
+        <thead class="table-light"><tr><th>Tipo</th><th>Título</th><th>Fecha</th><th>Subido por</th><th></th></tr></thead>
+        <tbody>
+        {% for doc in documents %}
+        <tr>
+          <td><span class="badge bg-secondary">{{ doc.get_doc_type_display }}</span></td>
+          <td><a href="{{ doc.file.url }}" target="_blank">{{ doc.title }}</a></td>
+          <td>{{ doc.date }}</td>
+          <td class="text-muted">{{ doc.uploaded_by.username }}</td>
+          <td>
+            <form method="post" class="d-inline">{% csrf_token %}
+              <input type="hidden" name="action" value="delete_doc">
+              <input type="hidden" name="doc_id" value="{{ doc.pk }}">
+              <button class="btn btn-outline-danger btn-sm py-0 px-1"
+                      onclick="return confirm('¿Eliminar documento?')">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+
+      {# Upload new document #}
+      <form method="post" enctype="multipart/form-data" class="border rounded p-3 bg-light">
+        {% csrf_token %}<input type="hidden" name="action" value="upload_doc">
+        <div class="hint small fw-semibold mb-2">Subir nuevo documento</div>
+        <div class="row g-2">
+          <div class="col-md-4">
+            <select name="doc_type" class="form-select form-select-sm">
+              {% for v,l in doc_types %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-5"><input type="text" name="title" class="form-control form-control-sm" placeholder="Título / descripción *" required></div>
+          <div class="col-md-3"><input type="date" name="date" class="form-control form-control-sm" value="{{ today }}" required></div>
+          <div class="col-md-8"><input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.doc,.docx,.jpg,.png,.xlsx" required></div>
+          <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary btn-sm w-100">📎 Subir</button></div>
+        </div>
+      </form>
+    </div>
+
+    {# EPP Deliveries #}
+    <div class="card-soft p-3">
+      <strong class="d-block mb-3">🦺 Entregas EPP ({{ epp_deliveries|length }})</strong>
+
+      {% for epp in epp_deliveries %}
+      <div class="border rounded p-2 mb-2 small">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="fw-semibold">{{ epp.delivery_date }}</span>
+          <span class="badge {% if epp.signed %}bg-success{% else %}bg-warning text-dark{% endif %}">
+            {% if epp.signed %}Firmado{% else %}Sin firma{% endif %}
+          </span>
+        </div>
+        <div style="white-space:pre-line;font-size:.8rem">{{ epp.items }}</div>
+        {% if epp.document %}<div class="mt-1"><a href="{{ epp.document.url }}" target="_blank" class="btn btn-outline-secondary btn-sm py-0">📎 Ver documento</a></div>{% endif %}
+        {% if epp.notes %}<div class="text-muted">{{ epp.notes }}</div>{% endif %}
+      </div>
+      {% empty %}
+      <div class="hint small">Sin entregas EPP registradas.</div>
+      {% endfor %}
+
+      {# New EPP #}
+      <form method="post" enctype="multipart/form-data" class="border rounded p-3 bg-light mt-2">
+        {% csrf_token %}<input type="hidden" name="action" value="add_epp">
+        <div class="hint small fw-semibold mb-2">Registrar entrega EPP</div>
+        <div class="row g-2">
+          <div class="col-md-4"><label class="form-label small">Fecha *</label><input type="date" name="epp_date" class="form-control form-control-sm" value="{{ today }}" required></div>
+          <div class="col-md-4"><label class="form-label small">Documento firmado</label><input type="file" name="epp_doc" class="form-control form-control-sm" accept=".pdf,.jpg,.png"></div>
+          <div class="col-md-4 d-flex align-items-end gap-2">
+            <input type="checkbox" name="epp_signed" id="epp_signed" class="form-check-input mt-0">
+            <label for="epp_signed" class="form-check-label small">Firmado</label>
+          </div>
+          <div class="col-12"><label class="form-label small">Ítems entregados *</label>
+            <textarea name="epp_items" class="form-control form-control-sm" rows="3"
+                      placeholder="Casco de seguridad x1&#10;Guantes de nitrilo x2&#10;Zapatos de seguridad talla 42 x1" required></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-end"><button class="btn btn-warning btn-sm">🦺 Registrar EPP</button></div>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
